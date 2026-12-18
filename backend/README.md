@@ -54,7 +54,7 @@ Flyway tự động apply migrations khi khởi động lần đầu.
 | `JWT_SECRET` | ✅ | — | HMAC-SHA256 secret (≥ 256-bit, hex) |
 | `FRONTEND_URL` | — | `http://localhost:5173` | URL frontend (CORS + OAuth2 redirect) |
 | `APP_BASE_URL` | — | `http://localhost:8080` | URL backend (OAuth2 redirect URI) |
-| `UPLOAD_DIR` | — | `./uploads` | Thư mục lưu file ở local (`STORAGE_PROVIDER=local`); môi trường host dùng R2 |
+| `UPLOAD_DIR` | — | `./uploads` | Thư mục lưu file ở local (`STORAGE_PROVIDER=local`); môi trường host dùng Neon Object Storage |
 
 > Sinh JWT secret: `openssl rand -hex 32`
 

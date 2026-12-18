@@ -39,8 +39,8 @@ public class StorageService {
     @Value("${app.storage.provider:local}")
     private String storageProvider;
 
-    @Value("${app.storage.r2.bucket:}")
-    private String r2Bucket;
+    @Value("${app.storage.s3.bucket:}")
+    private String s3Bucket;
 
     private final StoredFileRepository storedFileRepository;
     private final ObjectProvider<S3Client> s3ClientProvider;
@@ -61,10 +61,10 @@ public class StorageService {
      */
     @PostConstruct
     void logResolvedStorageDir() {
-        if (isR2Enabled()) {
-            r2Bucket();
-            r2Client();
-            log.info("File storage provider: Cloudflare R2");
+        if (isS3Enabled()) {
+            s3Bucket();
+            s3Client();
+            log.info("File storage provider: S3-compatible object storage");
             return;
         }
         Path resolved = Paths.get(storageDir).toAbsolutePath().normalize();
@@ -81,15 +81,15 @@ public class StorageService {
     public StoredFile store(MultipartFile file, UUID uploadedBy) throws IOException {
         String original = file.getOriginalFilename();
         String storedName = UUID.randomUUID() + safeExtension(original);
-        if (isR2Enabled()) {
+        if (isS3Enabled()) {
             PutObjectRequest.Builder request = PutObjectRequest.builder()
-                    .bucket(r2Bucket())
+                    .bucket(s3Bucket())
                     .key(storedName);
             if (file.getContentType() != null) {
                 request.contentType(file.getContentType());
             }
             try (InputStream input = file.getInputStream()) {
-                r2Client().putObject(request.build(), RequestBody.fromInputStream(input, file.getSize()));
+                s3Client().putObject(request.build(), RequestBody.fromInputStream(input, file.getSize()));
             }
         } else {
             Path dir = Paths.get(storageDir);
@@ -119,10 +119,10 @@ public class StorageService {
         if (!isSafeStoredName(storedName)) {
             return Optional.empty();
         }
-        if (isR2Enabled()) {
+        if (isS3Enabled()) {
             try {
-                ResponseInputStream<GetObjectResponse> object = r2Client().getObject(GetObjectRequest.builder()
-                        .bucket(r2Bucket())
+                ResponseInputStream<GetObjectResponse> object = s3Client().getObject(GetObjectRequest.builder()
+                        .bucket(s3Bucket())
                         .key(storedName)
                         .build());
                 return Optional.of(new StoredObject(object));
@@ -149,9 +149,9 @@ public class StorageService {
         }
 
         String storedName = storedFile.get().getStoredName();
-        if (isR2Enabled()) {
-            r2Client().deleteObject(DeleteObjectRequest.builder()
-                    .bucket(r2Bucket())
+        if (isS3Enabled()) {
+            s3Client().deleteObject(DeleteObjectRequest.builder()
+                    .bucket(s3Bucket())
                     .key(storedName)
                     .build());
         } else {
@@ -160,27 +160,28 @@ public class StorageService {
         storedFileRepository.delete(storedFile.get());
     }
 
-    private boolean isR2Enabled() {
-        if ("r2".equalsIgnoreCase(storageProvider)) {
+    private boolean isS3Enabled() {
+        if ("s3".equalsIgnoreCase(storageProvider)) {
             return true;
         }
         if (!"local".equalsIgnoreCase(storageProvider)) {
-            throw new IllegalStateException("Unsupported storage provider: " + storageProvider);
+            throw new IllegalStateException("Unsupported storage provider: " + storageProvider
+                    + " (supported: local, s3)");
         }
         return false;
     }
 
-    private S3Client r2Client() {
+    private S3Client s3Client() {
         return s3ClientProvider.getIfAvailable(() -> {
-            throw new IllegalStateException("Cloudflare R2 storage is enabled but not configured");
+            throw new IllegalStateException("S3-compatible storage is enabled but not configured");
         });
     }
 
-    private String r2Bucket() {
-        if (r2Bucket.isBlank()) {
-            throw new IllegalStateException("R2_BUCKET must be set when STORAGE_PROVIDER=r2");
+    private String s3Bucket() {
+        if (s3Bucket.isBlank()) {
+            throw new IllegalStateException("S3_BUCKET must be set when STORAGE_PROVIDER=s3");
         }
-        return r2Bucket;
+        return s3Bucket;
     }
 
     private static String safeExtension(String originalName) {

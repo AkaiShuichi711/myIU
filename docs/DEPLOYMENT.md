@@ -141,17 +141,18 @@ Recommended free-tier layout:
 | Portal backend | Render Docker web service |
 | Admin backend | Render Docker web service |
 | Shared PostgreSQL | Neon Free |
-| Shared uploads | Cloudflare R2 |
+| Shared uploads | Neon Object Storage |
 
-This is suitable for a demo, not production uptime. Render Free services sleep after 15 minutes without traffic, cold starts can take about a minute, and their local files are ephemeral. Neon Free suspends idle compute and has finite project compute/storage quotas. Render's free Postgres expires after 30 days, so use Neon for a database that should remain available beyond the demo window. Check current limits before launch:
-[Render Free](https://render.com/docs/free), [Neon pricing](https://neon.com/pricing), [R2 pricing](https://developers.cloudflare.com/r2/pricing/).
+This is suitable for a demo, not production uptime. Render Free services sleep after 15 minutes without traffic, cold starts can take about a minute, and their local files are ephemeral. Neon Free suspends idle compute and includes 5 GB of Object Storage per project. Render's free Postgres expires after 30 days, so use Neon for a database that should remain available beyond the demo window. Check current limits before launch:
+[Render Free](https://render.com/docs/free), [Neon pricing and limits](https://neon.com/pricing).
 
 ### 1. Create the database and file bucket
 
-1. Create a Neon project in the Singapore region and a database for myIU.
+1. Use the Neon Free project in Singapore (`myiu-demo`, database `myiu`) or create a new Neon project and database for the demo.
 2. Copy the pooled PostgreSQL connection details from Neon. `DB_URL` must be a JDBC URL with SSL enabled, for example `jdbc:postgresql://<pooled-host>/<database>?sslmode=require`. Keep the hostname, database, username, and password from the Neon connection details.
-3. Create a Cloudflare R2 bucket and an S3 API token scoped to that bucket. Record the endpoint `https://<account-id>.r2.cloudflarestorage.com`, access key ID, and secret access key. Do not make the bucket public; file downloads are streamed through the Portal API. Only known raster image extensions are rendered inline; all other uploaded files are downloaded as attachments.
-4. Do not import the local database: this plan starts with a new demo database. The Portal backend applies Flyway migrations at startup; deploy it before the Admin backend. The Admin backend uses `ddl-auto: none`.
+3. In the Neon project, select the `production` branch and create a private Object Storage bucket (for example, `myiu-uploads`). Neon Free includes 5 GB of Object Storage per project; Free does not require a payment card. Do not make the bucket public; file downloads are streamed through the Portal API. Only known raster image extensions are rendered inline; all other uploaded files are downloaded as attachments.
+4. In Neon Console, use **Connect → Storage** to get the production branch's S3 endpoint and region, and create a branch-scoped credential with `storage:read` and `storage:write`. Treat its access key and secret as credentials; enter them only in the Render dashboard, never in Git or chat. Both backends must use the same endpoint, region, bucket, and credential.
+5. Do not import the local database: this plan starts with a new demo database. The Portal backend applies Flyway migrations at startup; deploy it before the Admin backend. The Admin backend uses `ddl-auto: none`.
 
 ### 2. Create the Cloudflare Pages sites
 
@@ -180,11 +181,10 @@ In Render, create a Blueprint instance from each repo and select its `render.yam
 | `APP_BASE_URL` | Public Portal API URL, e.g. `https://myiu-portal-api.onrender.com` |
 | `FRONTEND_URL` | Portal Pages URL |
 | `CORS_ALLOWED_ORIGINS` | Exact Portal Pages origin, without a trailing slash |
-| `STORAGE_PROVIDER` | `r2` (set by blueprint) |
-| `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | R2 details from step 1 |
-| `R2_REGION` | `auto` (set by blueprint) |
+| `STORAGE_PROVIDER` | `s3` (set by blueprint) |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Neon Object Storage details and scoped credential from step 4 |
 
-**Admin service** — use the same Neon database, `JWT_SECRET`, and R2 values:
+**Admin service** — use the same Neon database, `JWT_SECRET`, and Neon Object Storage values:
 
 | Variable | Value |
 |---|---|
@@ -193,8 +193,7 @@ In Render, create a Blueprint instance from each repo and select its `render.yam
 | `ADMIN_FRONTEND_URL` | Exact Admin Pages origin |
 | `APP_BASE_URL` | Public Portal API URL; Admin uploads are served by Portal |
 | `ADMIN_DEFAULT_EMAIL`, `ADMIN_DEFAULT_PASSWORD` | New admin credentials; choose a strong unique password |
-| `STORAGE_PROVIDER`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Same R2 configuration as Portal |
-| `R2_REGION` | `auto` (set by blueprint) |
+| `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Same Neon Object Storage configuration as Portal |
 
 Both backends bind to Render's `PORT`. The public health endpoint `/actuator/health` is intentionally permitted without authentication and does not expose health details. The production JVM heap limit and Hikari pool are reduced for the small free instances.
 
@@ -211,10 +210,10 @@ Set `APP_BASE_URL` to that same Portal API origin and `FRONTEND_URL` to the Port
 1. Check both Render services are healthy at `/actuator/health`.
 2. Open the Admin Pages URL, sign in, and verify database-backed user management.
 3. Create/activate a Portal user in Admin, then test Microsoft sign-in on the Portal Pages URL.
-4. Upload and download a small file through both apps to verify that both backends use the same R2 bucket.
+4. Upload and download a small file through both apps to verify that both backends use the same Neon Object Storage bucket.
 5. Test WebSocket notifications after the first request wakes the Portal backend.
 
-R2 support is enabled by `STORAGE_PROVIDER=r2`; local development continues using `STORAGE_PROVIDER=local` and `./uploads`. File content is stored in R2, while Portal upload metadata remains in the shared PostgreSQL database.
+S3-compatible storage is enabled by `STORAGE_PROVIDER=s3`; local development continues using `STORAGE_PROVIDER=local` and `./uploads`. Hosted file content is stored in Neon Object Storage, while Portal upload metadata remains in the shared PostgreSQL database.
 
 ---
 
