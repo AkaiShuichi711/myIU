@@ -37,7 +37,7 @@ const SignInForm = () => {
 
   return (
     <div className="flex w-full max-w-[400px] flex-col items-center">
-      <div className="w-full rounded-[28px] bg-white/90 px-9 py-10 shadow-[0_30px_80px_-20px_rgba(2,6,23,0.55)] ring-1 ring-black/[0.04] backdrop-blur-2xl">
+      <div className="w-full rounded-[11px] bg-white/90 px-9 py-10 shadow-[0_30px_80px_-20px_rgba(2,6,23,0.55)] ring-1 ring-black/[0.04] backdrop-blur-2xl">
         {/* Logo */}
         <div className="mb-6 flex justify-center">
           <img src="/assets/images/logo_beforesignin.svg" alt="myIU" className="h-auto w-[190px] max-w-full" />
@@ -53,14 +53,14 @@ const SignInForm = () => {
 
         {/* Info message (e.g. session revoked from another device) */}
         {infoMsg && (
-          <div className="mb-4 rounded-xl bg-amber-50 px-4 py-2.5 text-center text-[13px] text-amber-700">
+          <div className="mb-4 rounded-[11px] bg-amber-50 px-4 py-2.5 text-center text-[13px] text-amber-700">
             {infoMsg}
           </div>
         )}
 
         {/* Error message */}
         {errorMsg && (
-          <div className="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-center text-[13px] text-red-600">
+          <div className="mb-4 rounded-[11px] bg-red-50 px-4 py-2.5 text-center text-[13px] text-red-600">
             {errorMsg}
           </div>
         )}
@@ -70,7 +70,7 @@ const SignInForm = () => {
           type="button"
           onClick={handleMicrosoftSignIn}
           disabled={isLoading}
-          className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-[6px] bg-[#0A1128] text-[14.5px] font-medium text-white transition-colors duration-200 hover:bg-black disabled:opacity-60"
+          className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-[11px] bg-[#0A1128] text-[14.5px] font-medium text-white transition-colors duration-200 hover:bg-black disabled:opacity-60"
         >
           {isLoading ? (
             <div className="flex items-center gap-2">

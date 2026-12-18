@@ -78,7 +78,7 @@ Không có Snyk/SonarQube scan nào từng chạy trên 2 repo này (xem mục 4
 | 2 | `@Async` + `@Modifying` thiếu `@Transactional` → 100% GeoIP enrichment fail âm thầm | `GeoIpService.lookupAndEnrich()` | Query DB trực tiếp thấy toàn bộ session kẹt "Resolving"; xác nhận qua log `TransactionRequiredException` | Đã vá |
 | 3 | So khớp email phân biệt hoa/thường → SSO login fail (`not_provisioned`) | dữ liệu `users.email` | Tái hiện lỗi đăng nhập thật, so email DB vs. OAuth claim | Đã vá dữ liệu (4 dòng) |
 | 4 | Thiếu FK `assignment_submissions.course_post_id` — dữ liệu mồ côi có thể tồn tại | schema | Phát hiện khi test cascade-delete end-to-end | Đã vá (migration V11) |
-| 5 | 2 thư mục `uploads/` tách biệt giữa Portal và Admin, trong khi URL upload sinh ra giả định dùng chung | `FileController.java` (admin) / `.env` cả 2 backend | Người dùng báo "tải về không ra gì", kiểm tra thấy thư mục Admin trống | Đã vá (`UPLOAD_DIR` tuyệt đối, dùng chung) |
+| 5 | 2 thư mục `uploads/` tách biệt giữa Portal và Admin, trong khi URL upload sinh ra giả định dùng chung | `FileController.java` (admin) / cấu hình storage cả 2 backend | Người dùng báo "tải về không ra gì", kiểm tra thấy thư mục Admin trống | Đã xử lý: hosted dùng chung Cloudflare R2; local cần cấu hình chung `UPLOAD_DIR` tuyệt đối |
 | 6 | `String.format("%f", ...)` nhạy locale — có thể phá URL Nominatim trên JVM locale dấu phẩy thập phân | `GeoIpService.reverseGeocode()` | Tự review code sau khi hoàn thành tính năng | Đã vá (`Locale.US`) |
 | 7 | Trùng phường/quận trong địa chỉ GPS (`"Phường Bình Thạnh, Phường Bình Thạnh, TP.HCM"`) | `GeoIpService.reverseGeocode()` | Người dùng báo cáo trực tiếp | Đã vá (dedup) |
 

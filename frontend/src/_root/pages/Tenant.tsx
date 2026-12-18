@@ -128,7 +128,7 @@ const TenantPage = () => {
         <h3 style={{ color: c.heading, fontSize: "18px", fontWeight: 700, margin: "0 0 8px" }}>
           {t('tenant.authRequired')}
         </h3>
-        <p style={{ color: c.label, fontSize: "14px", lineHeight: 1.6, margin: "0 0 28px" }}>
+        <p style={{ color: c.label, fontSize: "14px", lineHeight: 1.6, margin: "0 0 11px" }}>
           {t('tenant.authDesc')}
         </p>
         <button onClick={() => (window.location.href = "/sign-in")} style={{
@@ -203,7 +203,7 @@ const TenantPage = () => {
             background: c.cardBg,
             borderRadius: "6px",
             border: `1px solid ${c.border}`,
-            padding: "24px 28px",
+            padding: "24px 11px",
             marginBottom: "20px",
             display: "flex", alignItems: "center", justifyContent: "space-between",
             gap: "20px", flexWrap: "wrap",

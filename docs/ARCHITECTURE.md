@@ -290,8 +290,12 @@ Attendance statuses: `PRESENT` | `ABSENT` | `LATE` | `EXCUSED`
 │  V4: support_tickets                                              │
 │  V5: login_sessions                                               │
 │  V6: course_schedules                                             │
-│  V7: assignment_submissions                                       │
-│  V8: attendance_records                                           │
+│  V7: seed data                                                     │
+│  V8: assignment_submissions                                        │
+│  V9: attendance_records                                            │
+│  V10: extended seed data                                           │
+│  V11: cascade deletes and missing submission FK                    │
+│  V12: precise login-session location                              │
 └───────────────────────────────────────────────────────────────────┘
 ```
 
@@ -323,7 +327,7 @@ role               name, code, semester
                        ├─ course_groups ──── group_members
                        ├─ course_posts  ──── course_post_attachments
                        │     │ (assignment posts)
-                       │     └── assignment_submissions        ← V7
+                       │     └── assignment_submissions        ← V8
                        │           id (PK), course_post_id (FK)
                        │           student_id, student_name
                        │           file_url, file_id, file_name
@@ -334,7 +338,7 @@ role               name, code, semester
                        │
                        ├─ course_grades
                        ├─ course_schedules                     ← V6
-                       └── attendance_records                  ← V8
+                       └── attendance_records                  ← V9
                              id (PK), course_id (FK)
                              student_id, student_name
                              date (LocalDate)
@@ -433,7 +437,7 @@ No auto-deploy yet — build & ship images manually (see docs/DEPLOYMENT.md)
 | NF12 | Reliability | Email degrades gracefully when unconfigured | EmailService checks fromAddress blank → log + return |
 | NF13 | Reliability | One submission per student per assignment | DB unique constraint (course_post_id, student_id) |
 | NF14 | Reliability | One attendance record per student per day | DB unique constraint (course_id, student_id, date) |
-| NF15 | Scalability | Schema changes tracked | Flyway V1–V8 versioned migrations |
+| NF15 | Scalability | Schema changes tracked | Flyway V1–V12 versioned migrations |
 | NF16 | Observability | Metrics, health, alerting | Actuator + Prometheus + Grafana |
 | NF17 | Maintainability | API self-documenting | SpringDoc OpenAPI / Swagger UI |
 | NF18 | UX | Real-time notifications | WebSocket STOMP push to `/topic/notifications/{userId}` |

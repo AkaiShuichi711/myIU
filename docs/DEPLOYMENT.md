@@ -13,7 +13,7 @@ Three environments, one codebase:
 
 > **Admin panel is a separate deployment.** `myIU-admin` is its own sibling repo (not a subdirectory of this one) with its own backend (`:8081`) and frontend (`:3000`). It must be built/deployed independently of the portal.
 
-> **No automated dev/prod deploy pipeline currently exists.** Earlier drafts of `deploy-dev.yml` / `deploy-prod.yml` / `docker-compose.dev.yml` / `docker-compose.prod.yml` assumed `myIU-admin` was a subdirectory of this repo (`context: myIU-admin/backend`) — since it's actually a separate repo, those workflows could never check it out and were removed rather than left broken. Building a real dev/prod pipeline means either deploying the two apps independently (separate workflows per repo) or checking out both repos in one workflow (e.g. via a second `actions/checkout` step with `repository: your-org/myIU-admin`).
+> Render blueprints are included separately in this repo and the `myIU-admin` repo. The two apps still need to be connected to their own GitHub repositories.
 
 ---
 
@@ -69,7 +69,7 @@ make test
 ```bash
 make db-reset
 # Wipes myiu_local volume and recreates it
-# Flyway re-runs V1–V8 migrations on next backend start
+# Flyway re-runs V1–V12 migrations on next backend start
 ```
 
 ---
@@ -102,14 +102,14 @@ docker build \
 # Stage 2: compile + package JAR (-DskipTests)
 # Stage 3: Eclipse Temurin 21-jre-alpine (~250MB image)
 # Non-root user: adduser appuser
-# JVM: -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC
+# JVM: -XX:+UseContainerSupport -XX:MaxRAMPercentage=60.0 -XX:+UseG1GC
 ```
 
 ---
 
 ## Dev / Production Deployment (manual)
 
-There is currently no CI/CD pipeline for dev/prod (see note above). Until one is built, deploy manually per app:
+For the free demo setup, follow [Free Demo Deployment](#free-demo-deployment) below. For other environments, deploy each app separately:
 
 ```bash
 # Portal (this repo)
@@ -122,6 +122,99 @@ docker build --build-arg VITE_API_URL=<admin-api-url> -t myiu-admin-frontend:TAG
 ```
 
 Push each image to your registry and run it on the target server with the right env file (`.env.dev`/`.env.prod`, not committed — see `backend/.env.example` in each repo for the variables each service needs). Point both backends at the same PostgreSQL instance/database; only the portal backend runs Flyway.
+
+---
+
+## Free Demo Deployment
+
+The checked-in Render blueprints describe the two backend services:
+
+- Portal: `render.yaml` in this repository
+- Admin: `render.yaml` in the separate `myIU-admin` repository
+
+Recommended free-tier layout:
+
+| Component | Service |
+|---|---|
+| Portal frontend | Cloudflare Pages, root directory `frontend` |
+| Admin frontend | Cloudflare Pages, root directory `frontend` in `myIU-admin` |
+| Portal backend | Render Docker web service |
+| Admin backend | Render Docker web service |
+| Shared PostgreSQL | Neon Free |
+| Shared uploads | Cloudflare R2 |
+
+This is suitable for a demo, not production uptime. Render Free services sleep after 15 minutes without traffic, cold starts can take about a minute, and their local files are ephemeral. Neon Free suspends idle compute and has finite project compute/storage quotas. Render's free Postgres expires after 30 days, so use Neon for a database that should remain available beyond the demo window. Check current limits before launch:
+[Render Free](https://render.com/docs/free), [Neon pricing](https://neon.com/pricing), [R2 pricing](https://developers.cloudflare.com/r2/pricing/).
+
+### 1. Create the database and file bucket
+
+1. Create a Neon project in the Singapore region and a database for myIU.
+2. Copy the pooled PostgreSQL connection details from Neon. `DB_URL` must be a JDBC URL with SSL enabled, for example `jdbc:postgresql://<pooled-host>/<database>?sslmode=require`. Keep the hostname, database, username, and password from the Neon connection details.
+3. Create a Cloudflare R2 bucket and an S3 API token scoped to that bucket. Record the endpoint `https://<account-id>.r2.cloudflarestorage.com`, access key ID, and secret access key. Do not make the bucket public; file downloads are streamed through the Portal API. Only known raster image extensions are rendered inline; all other uploaded files are downloaded as attachments.
+4. Do not import the local database: this plan starts with a new demo database. The Portal backend applies Flyway migrations at startup; deploy it before the Admin backend. The Admin backend uses `ddl-auto: none`.
+
+### 2. Create the Cloudflare Pages sites
+
+Create one Pages project per repository, connected to the appropriate GitHub branch:
+
+| Setting | Portal | Admin |
+|---|---|---|
+| Root directory | `frontend` | `frontend` |
+| Build command | `npm ci && npm run build` | `npm ci && npm run build` |
+| Build output | `dist` | `dist` |
+| Environment variable | `VITE_API_URL` | `VITE_API_URL` |
+
+Set `VITE_API_URL` to the corresponding public Render backend URL after creating the Render services. It is embedded in the frontend build, so redeploy/rebuild Pages after changing it. These URLs are public configuration, not secrets.
+
+### 3. Create the Render backend services
+
+In Render, create a Blueprint instance from each repo and select its `render.yaml`. The blueprints use the free plan and Singapore region, and disable automatic deploys until each service is configured. Complete all `sync: false` environment variables in the Render dashboard; never commit their values.
+
+**Portal service** — set these values:
+
+| Variable | Value |
+|---|---|
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Neon pooled JDBC connection |
+| `JWT_SECRET` | New random secret of at least 256 bits |
+| `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID` | Existing Microsoft Entra app registration |
+| `APP_BASE_URL` | Public Portal API URL, e.g. `https://myiu-portal-api.onrender.com` |
+| `FRONTEND_URL` | Portal Pages URL |
+| `CORS_ALLOWED_ORIGINS` | Exact Portal Pages origin, without a trailing slash |
+| `STORAGE_PROVIDER` | `r2` (set by blueprint) |
+| `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | R2 details from step 1 |
+| `R2_REGION` | `auto` (set by blueprint) |
+
+**Admin service** — use the same Neon database, `JWT_SECRET`, and R2 values:
+
+| Variable | Value |
+|---|---|
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Same Neon connection as Portal |
+| `JWT_SECRET` | Exactly the same value as Portal |
+| `ADMIN_FRONTEND_URL` | Exact Admin Pages origin |
+| `APP_BASE_URL` | Public Portal API URL; Admin uploads are served by Portal |
+| `ADMIN_DEFAULT_EMAIL`, `ADMIN_DEFAULT_PASSWORD` | New admin credentials; choose a strong unique password |
+| `STORAGE_PROVIDER`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Same R2 configuration as Portal |
+| `R2_REGION` | `auto` (set by blueprint) |
+
+Both backends bind to Render's `PORT`. The public health endpoint `/actuator/health` is intentionally permitted without authentication and does not expose health details. The production JVM heap limit and Hikari pool are reduced for the small free instances.
+
+### 4. Configure Microsoft sign-in
+
+In Microsoft Entra ID → App registrations → Authentication, add a **Web** redirect URI exactly matching:
+
+`https://<portal-api-host>.onrender.com/login/oauth2/code/microsoft`
+
+Set `APP_BASE_URL` to that same Portal API origin and `FRONTEND_URL` to the Portal Pages origin. After deployment, sign in to Admin with the configured initial admin credentials and create/activate a Portal user; Microsoft login only succeeds for an existing active user.
+
+### 5. Verify the deployment
+
+1. Check both Render services are healthy at `/actuator/health`.
+2. Open the Admin Pages URL, sign in, and verify database-backed user management.
+3. Create/activate a Portal user in Admin, then test Microsoft sign-in on the Portal Pages URL.
+4. Upload and download a small file through both apps to verify that both backends use the same R2 bucket.
+5. Test WebSocket notifications after the first request wakes the Portal backend.
+
+R2 support is enabled by `STORAGE_PROVIDER=r2`; local development continues using `STORAGE_PROVIDER=local` and `./uploads`. File content is stored in R2, while Portal upload metadata remains in the shared PostgreSQL database.
 
 ---
 
@@ -149,8 +242,12 @@ Current migrations:
 - V4: support_tickets
 - V5: login_sessions
 - V6: course_schedules
-- V7: assignment_submissions
-- V8: attendance_records
+- V7: seed data
+- V8: assignment_submissions
+- V9: attendance_records
+- V10: extended seed data
+- V11: cascade deletes and missing submission FK
+- V12: precise login-session location
 
 ---
 
@@ -204,17 +301,17 @@ Flyway migrations haven't all run. Check:
 ```bash
 ./mvnw flyway:info -Dspring.profiles.active=local
 ```
-Ensure V1–V8 exist in `backend/src/main/resources/db/migration/`.
+Ensure V1–V12 exist in `backend/src/main/resources/db/migration/` and seed files exist under `backend/src/main/resources/db/seed/`.
 
 ### assignment_submissions or attendance_records table missing
 
-Flyway V7 and V8 migrations may not have been applied. Run:
+Flyway V8 and V9 migrations may not have been applied. Run:
 ```bash
 ./mvnw flyway:migrate -Dspring.profiles.active=local
 ```
-If V7/V8 SQL files don't exist yet, create them:
-- `V7__assignment_submissions.sql` — CREATE TABLE assignment_submissions with unique constraint on (course_post_id, student_id)
-- `V8__attendance_records.sql` — CREATE TABLE attendance_records with unique constraint on (course_id, student_id, date)
+Expected files:
+- `V8__assignment_submissions.sql`
+- `V9__attendance_records.sql`
 
 ### Docker build fails: "mvnw: permission denied"
 

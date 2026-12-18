@@ -93,7 +93,7 @@ public class EmailService {
           .append("</td></tr>")
 
           // Status badge row
-          .append("<tr><td style=\"padding:28px 32px 0;\">")
+          .append("<tr><td style=\"padding:11px 32px 0;\">")
           .append("<span style=\"display:inline-block;padding:5px 14px;border-radius:99px;background:").append(accentColor).append(";color:#fff;font-size:13px;font-weight:600;\">")
           .append(badgeLabel).append("</span>")
           .append("</td></tr>")

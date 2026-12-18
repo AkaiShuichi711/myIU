@@ -52,7 +52,6 @@ import {
   getPostComments,
   deleteComment,
   getUserComments,
-  createNotification,
   getNotifications,
   markNotificationRead,
   markAllNotificationsRead,
@@ -86,7 +85,7 @@ import {
   createCourseSchedule,
   deleteCourseSchedule,
 } from '../appwrite/api';
-import { INewNotification, INewPost, INewUser, IUpdatePost, IUpdateUser, INewCourse, INewCourseGroup, INewGroupMember, INewCoursePost, INewFormTemplate, IUpdateFormTemplate, INewFormSubmission, IUpdateFormSubmission, IUpsertCourseGrade, INewSupportTicket } from '@/types';
+import { INewPost, INewUser, IUpdatePost, IUpdateUser, INewCourse, INewCourseGroup, INewGroupMember, INewCoursePost, INewFormTemplate, IUpdateFormTemplate, INewFormSubmission, IUpdateFormSubmission, IUpsertCourseGrade, INewSupportTicket } from '@/types';
 
 export const QUERY_KEYS = {
   // Phase 4 – Forms
@@ -348,11 +347,6 @@ export const useGetNotifications = (userId: string) =>
     queryFn: () => getNotifications(userId),
     enabled: !!userId,
     refetchInterval: 300_000, // 5-min fallback — WebSocket handles real-time
-  });
-
-export const useCreateNotification = () =>
-  useMutation({
-    mutationFn: (notif: INewNotification) => createNotification(notif),
   });
 
 export const useMarkNotificationRead = () => {

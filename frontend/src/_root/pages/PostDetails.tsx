@@ -9,7 +9,6 @@ import {
   useDeleteSavedPost,
   useDeletePost,
   useGetSavedPosts,
-  useCreateNotification,
 } from '@/lib/react-query/queriesAndMutations';
 import { formatTimeAgo, getInitials } from '@/lib/utils';
 import CommentSection from '@/components/shared/CommentSection';
@@ -26,7 +25,6 @@ const PostDetails = () => {
   const { mutate: savePost, isPending: isSaving } = useSavePost();
   const { mutate: deleteSavedPost, isPending: isDeletingSave } = useDeleteSavedPost();
   const { mutate: deletePost, isPending: isDeleting } = useDeletePost();
-  const { mutate: createNotif } = useCreateNotification();
 
   if (isLoading) {
     return (
@@ -54,21 +52,7 @@ const PostDetails = () => {
 
   const handleLike = () => {
     const newLikes = isLiked ? likes.filter((uid) => uid !== user.id) : [...likes, user.id];
-    const wasLiked = isLiked;
-    likePost({ postId: post.$id, likesArray: newLikes }, {
-      onSuccess: () => {
-        if (!wasLiked && creator?.$id && creator.$id !== user.id) {
-          createNotif({
-            userId: creator.$id,
-            type: 'like',
-            actorId: user.id,
-            actorName: user.name,
-            postId: post.$id,
-            message: `${user.name} đã thích bài viết của bạn`,
-          });
-        }
-      },
-    });
+    likePost({ postId: post.$id, likesArray: newLikes });
   };
 
   const handleSave = () => {

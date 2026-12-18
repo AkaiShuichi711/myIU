@@ -113,8 +113,6 @@ export type INotification = {
   $createdAt: string;
 };
 
-export type INewNotification = Omit<INotification, '$id' | '$createdAt' | 'read'>;
-
 export type AppNotifType =
   | 'form_approved' | 'form_rejected' | 'form_pending'
   | 'grade' | 'course' | 'system';

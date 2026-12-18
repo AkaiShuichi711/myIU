@@ -4,7 +4,6 @@ import AuthLayout from './_auth/AuthLayout';
 import AuthCallback from './_auth/AuthCallback';
 import RootLayout from './_root/RootLayout';
 import SignInForm from './_auth/forms/SignInForm';
-import ForgotPassword from './_auth/forms/ForgotPassword';
 import { Toaster } from './components/ui/toaster';
 import {
   Home,
@@ -31,7 +30,6 @@ const App = () => {
         <Route element={<AuthLayout />}>
           <Route path="/sign-in" element={<SignInForm />} />
           <Route path="/sign-up" element={<Navigate to="/sign-in" replace />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/auth/*" element={<Navigate to="/sign-in" replace />} />
         </Route>

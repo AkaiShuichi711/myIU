@@ -303,7 +303,7 @@ Copy `backend/.env.example` → `backend/.env` and fill in your values.
 | `JWT_SECRET` | ✓ prod | hardcoded local only | Min 256-bit. **Never use local default on any server.** |
 | `FRONTEND_URL` | — | `http://localhost:5173` | Allowed CORS origin + email CTA base URL |
 | `APP_BASE_URL` | — | `http://localhost:8080` | Backend public base URL |
-| `UPLOAD_DIR` | — | `./uploads` | File upload directory |
+| `UPLOAD_DIR` | — | `./uploads` | Local file upload directory (`STORAGE_PROVIDER=local`); hosted services use R2 |
 
 > **Dev/prod:** `JWT_SECRET` has **no fallback** — app refuses to start if missing.
 > Generate: `openssl rand -hex 64`
@@ -477,7 +477,7 @@ The `ScheduleTab` component lives inside `CourseDetail.tsx`. React Query hooks a
 Lecturers see an add-form + delete buttons; students see read-only grouped by day.
 
 ### 8. File storage — portal backend only
-All uploaded files (form templates, form submissions) are served from the **portal backend** at `/api/storage/files/{filename}`. The admin backend also generates URLs in this format when creating or updating form templates so that portal users can download them. Do not add a separate file-serving endpoint in the admin backend.
+All uploaded files (form templates, form submissions) are served from the **portal backend** at `/api/storage/files/{filename}`. Local development uses `UPLOAD_DIR`; hosted deployments use a shared Cloudflare R2 bucket because the portal and admin services do not share a filesystem. The admin backend returns URLs served by the portal API.
 
 ### 9. `FormSubmitModal.tsx` — state order matters
 `setIsSubmitting(false)` must be called **before** `onSuccess()`. If called after (or in a `finally` block), React 18 batches the `false` state update together with the parent's unmount-triggered re-render, causing a fiber inconsistency crash. See the comment in `handleSubmit()` in `FormSubmitModal.tsx`.

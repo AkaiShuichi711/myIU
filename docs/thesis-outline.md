@@ -100,7 +100,7 @@
 **4.2 Frontend Implementation (Portal)**
 - React 18 + Vite + TypeScript, React Query (caching, mutation hooks)
 - React Router v6, protected routes theo role
-- Trang chính: `TimetablePage`, `CoursesPage`, `GradesPage`, Social Feed, `FormsPage`
+- Trang chính: `TimetablePage`, `CoursesPage`, `CourseDetail`, Social Feed, `FormsPage`
 - **[MỚI]** `Settings.tsx` — quản lý phiên đăng nhập (revoke), `geoLocation.ts` hook xin quyền GPS fire-and-forget sau login
 
 **4.3 Admin Panel Implementation**
@@ -135,7 +135,7 @@
 *Performance* — OSIV disabled buộc transaction boundary tường minh (tốt cho N+1 prevention); Caffeine cache (Admin); React Query client-side caching.
 
 *Technical Debt & Trade-offs* — Đã verify lại từng claim với codebase thật:
-- ✅ `POST /api/notifications` — frontend có hook `useCreateNotification()` gọi thật (`CommentSection.tsx`, `CreatePost.tsx`, `PostDetails.tsx`) nhưng `NotificationController` không có endpoint tạo mới (chỉ GET, GET /unread-count, POST /mark-all-read) → gọi thất bại âm thầm
+- ✅ Các hành động like/comment/mention không còn gửi notification bằng hook riêng phía frontend vì backend không có endpoint tạo notification tương ứng; notification do các service backend tạo và đẩy qua WebSocket khi nghiệp vụ có hỗ trợ
 - ✅ `POST /api/auth/register` trả 405 theo chủ đích ("Self-registration is disabled")
 - ~~❌ "ROLE_LECTURER uppercase check chưa khớp stored value"~~ — **bỏ claim này**: kiểm tra toàn bộ `@PreAuthorize("hasRole(...))")` trong codebase đều dùng `'lecturer'` chữ thường nhất quán, khớp đúng cách `UserDetailsServiceImpl` thêm tiền tố `ROLE_`; không tìm thấy bằng chứng bug này tồn tại
 - **[MỚI]** Trust boundary hiện suy luận "đáng tin" từ peer là private/loopback thay vì allowlist tường minh — đủ dùng cho single-host nhưng cần allowlist cấu hình qua env var cho topology phức tạp hơn (xem 6.2)
@@ -155,7 +155,7 @@
 - **[MỚI]** Allowlist IP tin cậy tường minh (cấu hình qua env var) thay cho heuristic private/loopback hiện tại
 - Observability: structured logging, Prometheus metrics (đã có `/actuator/prometheus`), Grafana dashboard
 - Multi-tenant nếu mở rộng ra nhiều trường đại học
-- Bổ sung `POST /api/notifications` còn thiếu (5.2) hoặc gỡ bỏ hook `useCreateNotification` phía frontend nếu không còn cần thiết
+- Nếu cần notification tự động cho like/comment/mention, bổ sung endpoint hoặc xử lý tạo notification ở backend thay vì gọi trực tiếp từ frontend
 
 ---
 

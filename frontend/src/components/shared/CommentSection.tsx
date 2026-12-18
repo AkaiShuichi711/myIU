@@ -5,7 +5,6 @@ import {
   useGetPostComments,
   useCreateComment,
   useDeleteComment,
-  useCreateNotification,
 } from '@/lib/react-query/queriesAndMutations';
 import { formatTimeAgo } from '@/lib/utils';
 import MentionInput from './MentionInput';
@@ -35,7 +34,6 @@ const CommentSection = ({ postId, postOwnerId, postOwnerName }: CommentSectionPr
   const { data: comments = [], isPending: isLoading } = useGetPostComments(postId);
   const { mutate: createComment, isPending: isAdding } = useCreateComment();
   const { mutate: deleteComment } = useDeleteComment();
-  const { mutate: createNotif } = useCreateNotification();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,45 +41,13 @@ const CommentSection = ({ postId, postOwnerId, postOwnerName }: CommentSectionPr
 
     const snapshot = { body: body.trim(), mentioned: [...mentionedUsers] };
 
-    createComment(
-      {
-        postId,
-        userId: user.id,
-        authorName: user.name,
-        body: snapshot.body,
-        taggedUsers: snapshot.mentioned,
-      },
-      {
-        onSuccess: (comment: { $id?: string } | null) => {
-          // Notify post owner (don't notify yourself)
-          if (postOwnerId && postOwnerId !== user.id) {
-            createNotif({
-              userId: postOwnerId,
-              type: 'comment',
-              actorId: user.id,
-              actorName: user.name,
-              postId,
-              commentId: comment?.$id,
-              message: `${user.name} đã bình luận bài viết của bạn`,
-            });
-          }
-          // Notify each @mentioned user
-          snapshot.mentioned.forEach((uid) => {
-            if (uid !== user.id && uid !== postOwnerId) {
-              createNotif({
-                userId: uid,
-                type: 'mention',
-                actorId: user.id,
-                actorName: user.name,
-                postId,
-                commentId: comment?.$id,
-                message: `${user.name} đã nhắc đến bạn trong một bình luận`,
-              });
-            }
-          });
-        },
-      }
-    );
+    createComment({
+      postId,
+      userId: user.id,
+      authorName: user.name,
+      body: snapshot.body,
+      taggedUsers: snapshot.mentioned,
+    });
 
     setBody('');
     setMentionedUsers([]);

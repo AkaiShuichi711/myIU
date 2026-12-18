@@ -7,7 +7,7 @@ import { PenSquare, Loader2, MapPin, Tag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/components/ui/use-toast';
 import { useUserContext } from '@/context/AuthContext';
-import { useCreatePost, useCreateNotification } from '@/lib/react-query/queriesAndMutations';
+import { useCreatePost } from '@/lib/react-query/queriesAndMutations';
 import { MediaUploader, MentionInput } from '@/components/shared';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 
@@ -28,7 +28,6 @@ const CreatePost = () => {
   const { user } = useUserContext();
   const { t } = useTranslation();
   const { mutateAsync: createPost, isPending } = useCreatePost();
-  const { mutate: createNotif } = useCreateNotification();
   const [mentionedUsers, setMentionedUsers] = useState<string[]>([]);
 
   const form = useForm<PostFormValues>({
@@ -53,19 +52,6 @@ const CreatePost = () => {
       toast({ title: t('createPost.submitError') });
       return;
     }
-
-    mentionedUsers.forEach((uid) => {
-      if (uid !== user.id) {
-        createNotif({
-          userId: uid,
-          type: 'mention',
-          actorId: user.id,
-          actorName: user.name,
-          postId: post.$id,
-          message: `${user.name} đã nhắc đến bạn trong một bài viết`,
-        });
-      }
-    });
 
     toast({ title: t('createPost.successMsg') });
     navigate('/explore');

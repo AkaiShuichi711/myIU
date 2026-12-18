@@ -76,7 +76,7 @@ const FormSubmitModal = ({ template, onClose, onSuccess }: Props) => {
 
   const buildApproverEmail = (reviewUrl: string) => `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#f8fafc;padding:20px">
-      <div style="background:white;border-radius:6px;padding:28px;border:1px solid #e2e8f0">
+      <div style="background:white;border-radius:6px;padding:11px;border:1px solid #e2e8f0">
         <div style="background:#0057A8;padding:16px 20px;border-radius:6px;margin-bottom:24px">
           <h1 style="color:white;margin:0;font-size:17px;font-weight:700">myIU Portal</h1>
           <p style="color:rgba(255,255,255,0.8);margin:3px 0 0;font-size:12px">Hệ thống biểu mẫu điện tử</p>

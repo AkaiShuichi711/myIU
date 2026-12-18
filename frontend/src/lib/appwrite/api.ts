@@ -1,7 +1,7 @@
 // ─── Spring Boot REST API — replaces Appwrite SDK calls ───────────────────────
 import { api, upload, norm, normList } from '@/lib/api/client';
 import type {
-  INewNotification, INewPost, INewUser, IUpdatePost, IUpdateUser,
+  INewPost, INewUser, IUpdatePost, IUpdateUser,
   INewCourse, INewCourseGroup, INewGroupMember, INewCoursePost,
   INewFormTemplate, IUpdateFormTemplate, INewFormSubmission,
   IUpdateFormSubmission, IUpsertCourseGrade, INewSupportTicket,
@@ -339,13 +339,6 @@ export async function getUserComments(_userId: string) {
 }
 
 // ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
-
-export async function createNotification(notif: INewNotification) {
-  try {
-    return await api.post<any>('/api/notifications', notif);
-  } catch { return null; }
-}
-
 export async function getNotifications(_userId: string) {
   try {
     return normList(await api.get<any[]>('/api/notifications'));

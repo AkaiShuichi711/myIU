@@ -5,16 +5,15 @@ import com.myiu.portal.entity.StoredFile;
 import com.myiu.portal.repository.UserRepository;
 import com.myiu.portal.service.StorageService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.InputStream;
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -47,18 +46,45 @@ public class StorageController {
     }
 
     @GetMapping("/files/{filename:.+}")
-    public ResponseEntity<Resource> serve(@PathVariable String filename) throws Exception {
-        Path file = storageService.resolve(filename);
-        Resource resource = new UrlResource(file.toUri());
-        if (!resource.exists() || !resource.isReadable()) {
+    public ResponseEntity<StreamingResponseBody> serve(@PathVariable String filename) throws Exception {
+        Optional<StorageService.StoredObject> object = storageService.open(filename);
+        if (object.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        String contentType = Files.probeContentType(file);
+
+        StorageService.StoredObject stored = object.get();
+        boolean inlineImage = isSafeInlineImage(filename);
+        MediaType contentType = inlineImage
+                ? imageMediaType(filename)
+                : MediaType.APPLICATION_OCTET_STREAM;
+        StreamingResponseBody body = output -> {
+            try (InputStream input = stored.inputStream()) {
+                input.transferTo(output);
+            }
+        };
         return ResponseEntity.ok()
-                .contentType(contentType != null
-                        ? MediaType.parseMediaType(contentType)
-                        : MediaType.APPLICATION_OCTET_STREAM)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
-                .body(resource);
+                .contentType(contentType)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        (inlineImage ? "inline" : "attachment") + "; filename=\"" + filename + "\"")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(body);
+    }
+
+    private static boolean isSafeInlineImage(String filename) {
+        String lower = filename.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+                || lower.endsWith(".gif") || lower.endsWith(".webp") || lower.endsWith(".avif")
+                || lower.endsWith(".bmp") || lower.endsWith(".ico");
+    }
+
+    private static MediaType imageMediaType(String filename) {
+        String lower = filename.toLowerCase(java.util.Locale.ROOT);
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return MediaType.IMAGE_JPEG;
+        if (lower.endsWith(".gif")) return MediaType.IMAGE_GIF;
+        if (lower.endsWith(".webp")) return MediaType.parseMediaType("image/webp");
+        if (lower.endsWith(".avif")) return MediaType.parseMediaType("image/avif");
+        if (lower.endsWith(".bmp")) return MediaType.parseMediaType("image/bmp");
+        if (lower.endsWith(".ico")) return MediaType.parseMediaType("image/x-icon");
+        return MediaType.IMAGE_PNG;
     }
 }

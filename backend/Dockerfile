@@ -38,7 +38,7 @@ EXPOSE 8080
 # -Djava.security.egd         → faster entropy for SecureRandom (login/JWT)
 ENTRYPOINT ["java", \
   "-XX:+UseContainerSupport", \
-  "-XX:MaxRAMPercentage=75.0", \
+  "-XX:MaxRAMPercentage=60.0", \
   "-XX:+UseG1GC", \
   "-Djava.security.egd=file:/dev/./urandom", \
   "-jar", "app.jar"]
