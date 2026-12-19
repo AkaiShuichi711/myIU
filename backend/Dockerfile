@@ -33,12 +33,12 @@ EXPOSE 8080
 
 # JVM flags for containers:
 # -XX:+UseContainerSupport     → respects Docker CPU/memory cgroup limits (critical!)
-# -XX:MaxRAMPercentage=75.0   → use 75% of container RAM, leave headroom for OS
-# -XX:+UseG1GC                → G1GC: low-pause GC, good for server workloads
+# -XX:MaxRAMPercentage=35.0   → leave room for JVM native memory in 512 MiB instances
+# -XX:+UseSerialGC            → lower memory overhead for small free instances
 # -Djava.security.egd         → faster entropy for SecureRandom (login/JWT)
 ENTRYPOINT ["java", \
   "-XX:+UseContainerSupport", \
-  "-XX:MaxRAMPercentage=60.0", \
-  "-XX:+UseG1GC", \
+  "-XX:MaxRAMPercentage=35.0", \
+  "-XX:+UseSerialGC", \
   "-Djava.security.egd=file:/dev/./urandom", \
   "-jar", "app.jar"]

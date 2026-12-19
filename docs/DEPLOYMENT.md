@@ -195,7 +195,7 @@ In Render, create a Blueprint instance from each repo and select its `render.yam
 | `ADMIN_DEFAULT_EMAIL`, `ADMIN_DEFAULT_PASSWORD` | New admin credentials; choose a strong unique password |
 | `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Same Neon Object Storage configuration as Portal |
 
-Both backends bind to Render's `PORT`. The public health endpoint `/actuator/health` is intentionally permitted without authentication and does not expose health details. The production JVM heap limit and Hikari pool are reduced for the small free instances.
+Both backends bind to Render's `PORT`. The public health endpoint `/actuator/health` is intentionally permitted without authentication and does not expose health details. Both Dockerfiles cap the JVM heap at 35% of the container limit and use Serial GC to leave more native-memory headroom on Render's 512 MiB free instances; Hikari pools are also reduced for the small instances.
 
 ### 4. Configure Microsoft sign-in
 
