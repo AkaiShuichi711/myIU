@@ -54,6 +54,9 @@ management:
   endpoint:
     health:
       show-details: never         # don't expose internals on prod health check
+  health:
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:
