@@ -167,6 +167,8 @@ Create one Pages project per repository, connected to the appropriate GitHub bra
 
 Set `VITE_API_URL` to the corresponding public Render backend URL after creating the Render services. It is embedded in the frontend build, so redeploy/rebuild Pages after changing it. These URLs are public configuration, not secrets.
 
+For the current Portal demo, the Pages site is `https://myiu.pages.dev` and its API is `https://myiu-portal-api.onrender.com`; set the Portal `VITE_API_URL` to that API URL. The Admin URL is added after its services are deployed.
+
 ### 3. Create the Render backend services
 
 In Render, create a Blueprint instance from each repo and select its `render.yaml`. The blueprints use the free plan and Singapore region, and disable automatic deploys until each service is configured. Complete all `sync: false` environment variables in the Render dashboard; never commit their values.
