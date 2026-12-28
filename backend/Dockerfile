@@ -11,7 +11,7 @@ FROM eclipse-temurin:21-jdk-alpine AS deps
 WORKDIR /build
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
-RUN chmod +x mvnw && ./mvnw dependency:resolve -q --no-transfer-progress
+RUN sed -i 's/\r$//' mvnw && chmod +x mvnw && ./mvnw dependency:resolve -q --no-transfer-progress
 
 # ── Stage 2: build ────────────────────────────────────────────────
 FROM deps AS builder
@@ -36,9 +36,11 @@ EXPOSE 8080
 # -XX:MaxRAMPercentage=35.0   → leave room for JVM native memory in 512 MiB instances
 # -XX:+UseSerialGC            → lower memory overhead for small free instances
 # -Djava.security.egd         → faster entropy for SecureRandom (login/JWT)
+# -Djava.net.preferIPv4Stack  → avoid unreachable IPv6 routes on container networks
 ENTRYPOINT ["java", \
   "-XX:+UseContainerSupport", \
   "-XX:MaxRAMPercentage=35.0", \
   "-XX:+UseSerialGC", \
+  "-Djava.net.preferIPv4Stack=true", \
   "-Djava.security.egd=file:/dev/./urandom", \
   "-jar", "app.jar"]

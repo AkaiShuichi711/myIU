@@ -42,10 +42,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             return;
         }
 
-        // Normalize to lowercase — Microsoft can return email in any case
-        email = email.toLowerCase();
-
-        Optional<User> userOpt = userRepository.findByEmail(email);
+        Optional<User> userOpt = userRepository.findByEmailIgnoreCase(email);
 
         // User must be pre-provisioned by admin via Excel upload
         if (userOpt.isEmpty()) {
