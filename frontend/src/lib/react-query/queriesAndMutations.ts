@@ -645,6 +645,9 @@ export const useGetFormSubmissionsByUser = (userId: string) =>
     queryKey: [QUERY_KEYS.GET_FORM_SUBMISSIONS_BY_USER, userId],
     queryFn: () => getFormSubmissionsByUser(userId),
     enabled: !!userId,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
 export const useGetFormSubmissionsForApprover = (email: string) =>
@@ -652,6 +655,9 @@ export const useGetFormSubmissionsForApprover = (email: string) =>
     queryKey: [QUERY_KEYS.GET_FORM_SUBMISSIONS_APPROVER, email],
     queryFn: () => getFormSubmissionsForApprover(email),
     enabled: !!email,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
 export const useGetFormSubmissionById = (id: string) =>
@@ -659,6 +665,9 @@ export const useGetFormSubmissionById = (id: string) =>
     queryKey: [QUERY_KEYS.GET_FORM_SUBMISSION_BY_ID, id],
     queryFn: () => getFormSubmissionById(id),
     enabled: !!id,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
 export const useUpdateFormSubmission = () => {
@@ -667,6 +676,8 @@ export const useUpdateFormSubmission = () => {
     mutationFn: (data: IUpdateFormSubmission) => updateFormSubmission(data),
     onSuccess: (_d, vars) => {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.GET_FORM_SUBMISSION_BY_ID, vars.id] });
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.GET_FORM_SUBMISSIONS_BY_USER] });
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.GET_FORM_SUBMISSIONS_APPROVER] });
     },
   });
 };

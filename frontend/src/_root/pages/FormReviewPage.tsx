@@ -7,47 +7,15 @@ import {
 import { useUserContext } from '@/context/AuthContext';
 import { useGetFormSubmissionById, useUpdateFormSubmission } from '@/lib/react-query/queriesAndMutations';
 import { FORM_STATUS } from '@/constants/ui';
-import { api } from '@/lib/api/client';
 import type { IFormSubmission } from '@/types';
-
-const buildResultEmail = (submitterName: string, formTitle: string, status: 'approved' | 'rejected', approverName: string, rejectionReason?: string) => `
-  <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#f8fafc;padding:20px">
-    <div style="background:white;border-radius:6px;padding:11px;border:1px solid #e2e8f0">
-      <div style="background:#0057A8;padding:16px 20px;border-radius:6px;margin-bottom:24px">
-        <h1 style="color:white;margin:0;font-size:17px;font-weight:700">myIU Portal</h1>
-        <p style="color:rgba(255,255,255,0.8);margin:3px 0 0;font-size:12px">Hệ thống biểu mẫu điện tử</p>
-      </div>
-      <h2 style="color:#19191a;font-size:15px;margin:0 0 6px">
-        ${status === 'approved' ? '✅ Biểu mẫu đã được duyệt' : '❌ Biểu mẫu bị từ chối'}
-      </h2>
-      <p style="color:#475569;font-size:13px;margin:0 0 16px">Xin chào <strong>${submitterName}</strong>,</p>
-      <table style="width:100%;border-collapse:collapse;margin-bottom:20px;font-size:13px">
-        <tr><td style="padding:8px 12px;background:#f1f5f9;color:#64748b;width:130px">Biểu mẫu</td>
-            <td style="padding:8px 12px;background:#f8fafc;color:#19191a;font-weight:600">${formTitle}</td></tr>
-        <tr><td style="padding:8px 12px;color:#64748b">Kết quả</td>
-            <td style="padding:8px 12px;color:${status === 'approved' ? '#059669' : '#ef4444'};font-weight:700">
-              ${status === 'approved' ? 'ĐÃ DUYỆT' : 'BỊ TỪ CHỐI'}
-            </td></tr>
-        <tr><td style="padding:8px 12px;color:#64748b">Người duyệt</td>
-            <td style="padding:8px 12px;color:#19191a">${approverName}</td></tr>
-        ${status === 'rejected' && rejectionReason ? `
-        <tr><td style="padding:8px 12px;color:#64748b">Lý do</td>
-            <td style="padding:8px 12px;color:#ef4444">${rejectionReason}</td></tr>` : ''}
-      </table>
-      ${status === 'rejected' ? '<p style="color:#475569;font-size:13px">Vui lòng xem lại thông tin và nộp lại biểu mẫu với người duyệt phù hợp.</p>' : ''}
-      <a href="${window.location.origin}/forms" style="display:inline-block;background:#0057A8;color:white;text-decoration:none;padding:10px 24px;border-radius:6px;font-size:13px;font-weight:600">
-        Xem danh sách biểu mẫu →
-      </a>
-    </div>
-  </div>`;
 
 const FormReviewPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useUserContext();
 
-  const { data: submissionDoc, isPending } = useGetFormSubmissionById(id || '');
-  const { mutateAsync: updateSubmission, isPending: isUpdating } = useUpdateFormSubmission();
+  const { data: submissionDoc, isPending, isError: loadFailed } = useGetFormSubmissionById(id || '');
+  const { mutate: updateSubmission, isPending: isUpdating, isError: updateFailed } = useUpdateFormSubmission();
 
   const [rejectionReason, setRejectionReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
@@ -55,32 +23,18 @@ const FormReviewPage = () => {
 
   const submission = submissionDoc as unknown as IFormSubmission | null;
 
-  const sendEmail = async (to: string, subject: string, html: string) => {
-    try {
-      await api.post('/api/email/send', { to, subject, html });
-    } catch { /* best-effort */ }
-  };
-
-  const handleApprove = async () => {
+  const handleApprove = () => {
     if (!submission) return;
-    await updateSubmission({ id: submission.$id, status: 'approved' });
-    await sendEmail(
-      submission.submitterEmail,
-      `[Kết quả] ${submission.formTitle} — ĐÃ DUYỆT`,
-      buildResultEmail(submission.submitterName, submission.formTitle, 'approved', user.name)
-    );
-    setActionDone(true);
+    updateSubmission({ id: submission.$id, status: 'approved' }, {
+      onSuccess: () => setActionDone(true),
+    });
   };
 
-  const handleReject = async () => {
+  const handleReject = () => {
     if (!submission || !rejectionReason.trim()) return;
-    await updateSubmission({ id: submission.$id, status: 'rejected', rejectionReason });
-    await sendEmail(
-      submission.submitterEmail,
-      `[Kết quả] ${submission.formTitle} — BỊ TỪ CHỐI`,
-      buildResultEmail(submission.submitterName, submission.formTitle, 'rejected', user.name, rejectionReason)
-    );
-    setActionDone(true);
+    updateSubmission({ id: submission.$id, status: 'rejected', rejectionReason }, {
+      onSuccess: () => setActionDone(true),
+    });
   };
 
   if (!isAuthenticated) {
@@ -102,12 +56,12 @@ const FormReviewPage = () => {
     );
   }
 
-  if (!submission) {
+  if (loadFailed || !submission) {
     return (
       <div className="min-h-full bg-[#F8FAFC] dark:bg-slate-900 flex items-center justify-center">
         <div className="text-center">
           <AlertTriangle size={32} className="text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-500 dark:text-slate-400">Không tìm thấy yêu cầu này.</p>
+          <p className="text-slate-500 dark:text-slate-400">Không thể tải yêu cầu. Vui lòng thử lại.</p>
           <button onClick={() => navigate(-1)} className="mt-3 text-sm text-[#0057A8] hover:underline">Quay lại</button>
         </div>
       </div>
@@ -142,7 +96,12 @@ const FormReviewPage = () => {
         {/* Status banner */}
         {actionDone && (
           <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-[#00c578]/10 border border-[#00c578]/20 text-[#00c578] text-sm font-semibold">
-            <CheckCircle2 size={16} /> Đã xử lý. Email thông báo đã được gửi cho người nộp.
+            <CheckCircle2 size={16} /> Đã xử lý. Người nộp có thể xem kết quả trong mục Biểu mẫu.
+          </div>
+        )}
+        {updateFailed && (
+          <div role="alert" className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+            Không thể lưu kết quả. Vui lòng thử lại.
           </div>
         )}
 

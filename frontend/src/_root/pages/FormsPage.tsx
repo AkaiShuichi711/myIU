@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import {
   FileText, Download, Plus, Pencil, Trash2,
   Loader2, X, Check, ExternalLink, Send, Inbox, Search, FolderOpen,
-  Clock, CheckCircle2, XCircle, ChevronRight, ArrowUpDown, UploadCloud,
+  Clock, CheckCircle2, XCircle, ChevronRight, ArrowUpDown, UploadCloud, AlertTriangle,
 } from 'lucide-react';
 import { upload } from '@/lib/api/client';
 import { useUserContext } from '@/context/AuthContext';
@@ -389,8 +389,8 @@ const FormsPage = () => {
   const { mutate: updateForm, isPending: isUpdating } = useUpdateFormTemplate();
   const { mutate: deleteForm } = useDeleteFormTemplate();
 
-  const { data: mySubmissionsRaw = [] } = useGetFormSubmissionsByUser(user.id);
-  const { data: toReviewRaw = [] }      = useGetFormSubmissionsForApprover(user.email);
+  const { data: mySubmissionsRaw = [], isPending: myPending, isError: myError, refetch: refetchMine } = useGetFormSubmissionsByUser(user.id);
+  const { data: toReviewRaw = [], isPending: reviewPending, isError: reviewError, refetch: refetchReviews } = useGetFormSubmissionsForApprover(user.email);
   const mySubmissions = mySubmissionsRaw as unknown as IFormSubmission[];
   const toReview      = toReviewRaw      as unknown as IFormSubmission[];
 
@@ -486,7 +486,13 @@ const FormsPage = () => {
             <div className="flex gap-0.5 bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700/60">
               {PAGE_TABS.map(({ id, label, icon: Icon, badge }) => (
                 <button
-                  key={id} onClick={() => setPageTab(id)}
+                  key={id} onClick={() => {
+                    setPageTab(id);
+                    if (id === 'my-requests') {
+                      if (user.id) void refetchMine();
+                      if (user.email) void refetchReviews();
+                    }
+                  }}
                   className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                     pageTab === id
                       ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-sm'
@@ -654,7 +660,11 @@ const FormsPage = () => {
                 {myFilter !== 'to-review' && (
                   <>
                     <SectionRow icon={Send} label="Yêu cầu đã nộp" count={filteredMy.length} />
-                    {filteredMy.length === 0 ? (
+                    {myError ? (
+                      <Empty icon={AlertTriangle} label="Không thể tải yêu cầu đã nộp. Vui lòng thử lại." />
+                    ) : myPending ? (
+                      <Empty icon={Loader2} label="Đang tải yêu cầu..." />
+                    ) : filteredMy.length === 0 ? (
                       <Empty icon={Send}
                         label={mq ? `Không tìm thấy "${mySearch}"` : 'Chưa có yêu cầu nào'}
                         action={!mq ? (
@@ -676,7 +686,11 @@ const FormsPage = () => {
                         <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-bold">{pendingCount}</span>
                       ) : undefined}
                     />
-                    {filteredReview.length === 0 ? (
+                    {reviewError ? (
+                      <Empty icon={AlertTriangle} label="Không thể tải yêu cầu cần duyệt. Vui lòng thử lại." />
+                    ) : reviewPending ? (
+                      <Empty icon={Loader2} label="Đang tải yêu cầu..." />
+                    ) : filteredReview.length === 0 ? (
                       <Empty icon={Inbox} label={mq ? `Không tìm thấy "${mySearch}"` : 'Không có yêu cầu nào cần duyệt'} />
                     ) : filteredReview.map(sub => <SubmissionRow key={sub.$id} sub={sub} mode="review" />)}
                   </>

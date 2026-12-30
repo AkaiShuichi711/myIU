@@ -435,27 +435,19 @@ export async function createFormSubmission(data: INewFormSubmission) {
 }
 
 export async function getFormSubmissionsByUser(_userId: string) {
-  try {
-    return normList(await api.get<any[]>('/api/forms/submissions/mine'));
-  } catch { return []; }
+  return normList(await api.get<any[]>('/api/forms/submissions/mine'));
 }
 
 export async function getFormSubmissionsForApprover(email: string) {
-  try {
-    return normList(await api.get<any[]>(`/api/forms/submissions/approver?email=${encodeURIComponent(email)}`));
-  } catch { return []; }
+  return normList(await api.get<any[]>(`/api/forms/submissions/approver?email=${encodeURIComponent(email)}`));
 }
 
 export async function getFormSubmissionById(id: string) {
-  try {
-    return norm(await api.get<any>(`/api/forms/submissions/${id}`));
-  } catch { return null; }
+  return norm(await api.get<any>(`/api/forms/submissions/${id}`));
 }
 
 export async function updateFormSubmission({ id, status, rejectionReason }: IUpdateFormSubmission) {
-  try {
-    return norm(await api.put<any>(`/api/forms/submissions/${id}`, { status, rejectionReason }));
-  } catch (err) { console.error(err); return null; }
+  return norm(await api.put<any>(`/api/forms/submissions/${id}`, { status, rejectionReason }));
 }
 
 // ─── COURSES ──────────────────────────────────────────────────────────────────

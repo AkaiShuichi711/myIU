@@ -115,7 +115,7 @@ frontend/src/
 
 ### Hành chính
 - **Biểu mẫu** — Nộp đơn từ template, theo dõi trạng thái Chờ/Đã duyệt/Từ chối; reviewer duyệt
-- **Email tự động** — Backend gửi email khi đơn được duyệt/từ chối (Gmail SMTP async)
+- **Theo dõi kết quả** — Người nộp mở Biểu mẫu → Yêu cầu của tôi để xem trạng thái; không dựa vào email thông báo.
 - **Hỗ trợ kỹ thuật** — Submit ticket, theo dõi trạng thái, admin respond
 
 ### Hệ thống
