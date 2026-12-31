@@ -7,7 +7,7 @@ import {
   Clock, CheckCircle2, XCircle, ChevronRight, ArrowUpDown, UploadCloud, AlertTriangle,
 } from 'lucide-react';
 import { upload } from '@/lib/api/client';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import { isAdminRole } from '@/lib/utils';
 import {
   useGetFormTemplates,
@@ -194,7 +194,7 @@ const BLANK_FORM = { title:'', description:'', fileUrl:'', fileName:'', fileType
 type EditState = typeof BLANK_FORM;
 
 const EditPanel = ({ state, onChange, onSave, onCancel, isSaving, isNew }: {
-  state: EditState; onChange: (k: keyof EditState, v: any) => void;
+  state: EditState; onChange: <K extends keyof EditState>(k: K, v: EditState[K]) => void;
   onSave: () => void; onCancel: () => void; isSaving: boolean; isNew: boolean;
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -343,12 +343,6 @@ const TableWrap = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
-const TableHead = ({ cols }: { cols: string[] }) => (
-  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-700">
-    <tr>{cols.map((c, i) => <TH key={i} className={i === cols.length - 1 ? 'text-right' : ''}>{c}</TH>)}</tr>
-  </thead>
-);
-
 // ── Section label row ──────────────────────────────────────────────────────────
 const SectionRow = ({ icon: Icon, label, count, badge }: { icon: typeof Inbox; label: string; count: number; badge?: React.ReactNode }) => (
   <tr className="bg-slate-50/60 dark:bg-slate-800/40">
@@ -399,7 +393,7 @@ const FormsPage = () => {
   const rejectedMine = mySubmissions.filter(s => s.status === 'rejected').length;
   const pendingCount = toReview.filter(s => s.status === 'pending').length;
 
-  const handleChange = (k: keyof EditState, v: any) => setEditState(s => ({ ...s, [k]: v }));
+  const handleChange = <K extends keyof EditState,>(k: K, v: EditState[K]) => setEditState(s => ({ ...s, [k]: v }));
 
   const handleCreate = () => {
     if (!editState.title.trim() || !editState.fileUrl.trim()) return;
@@ -524,7 +518,7 @@ const FormsPage = () => {
           {pageTab === 'forms' && (
             <div className="flex gap-0.5 bg-slate-50 dark:bg-slate-800/50 p-0.5 rounded-lg w-fit border border-slate-100 dark:border-slate-700/40 mt-2.5">
               {[{ id: 'all' as FormCategory|'all', label: 'Tất cả' }, ...FORM_CATEGORIES.map(c => ({ id: c.id as FormCategory|'all', label: c.label }))].map(({ id, label }) => (
-                <button key={id} onClick={() => setFilter(id as any)}
+                <button key={id} onClick={() => setFilter(id)}
                   className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-all ${
                     filter === id ? 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
                   }`}

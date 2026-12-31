@@ -1,7 +1,7 @@
 import { Outlet, Navigate } from "react-router-dom";
 import { useEffect } from "react";
-import { useTheme } from "@/context/ThemeContext";
-import { useUserContext } from "@/context/AuthContext";
+import { useTheme } from "@/context/theme-context";
+import { useUserContext } from "@/context/userContext";
 import AuthFooter from "./AuthFooter";
 
 // ─────────────────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { setToken, setAuthProvider } from '@/lib/api/client';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import { requestAndReportGeoLocation } from '@/hooks/geoLocation';
 
 const AuthCallback = () => {
@@ -27,7 +27,7 @@ const AuthCallback = () => {
     } else {
       navigate('/sign-in', { replace: true });
     }
-  }, []);
+  }, [checkAuthUser, navigate]);
 
   return (
     <div className="h-screen w-full flex items-center justify-center bg-white">

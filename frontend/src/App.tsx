@@ -19,7 +19,6 @@ import {
   SupportPage,
   TimetablePage,
 } from './_root/pages';
-import TenantPage from './_root/pages/Tenant';
 import NotFoundPage from './_root/pages/NotFoundPage';
 
 const App = () => {
@@ -38,15 +37,8 @@ const App = () => {
         <Route element={<RootLayout />}>
           <Route index element={<Navigate to="/home" replace />} />
           <Route path="/home" element={<Home />} />
-          <Route path="/explore" element={<Navigate to="/courses" replace />} />
-          <Route path="/saved" element={<Navigate to="/courses" replace />} />
-          <Route path="/all-users" element={<Navigate to="/courses" replace />} />
-          <Route path="/create-post" element={<Navigate to="/courses" replace />} />
-          <Route path="/update-post/:id" element={<Navigate to="/courses" replace />} />
-          <Route path="/posts/:id" element={<Navigate to="/courses" replace />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/:id" element={<Profile />} />
-          <Route path="/tenant" element={<TenantPage />} />
           <Route path="/update-profile/:id" element={<UpdateProfile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/notifications" element={<Notifications />} />

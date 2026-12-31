@@ -2,13 +2,7 @@
 #  CI — Runs on every PR to main/develop
 #  Jobs: lint → test-portal → build-check (dry run)
 #
-#  Uses GitHub Actions Ubuntu runner + Testcontainers (real PostgreSQL)
-#  Caches Maven dependencies between runs for faster builds
-#
-#  NOTE: myIU-admin is a separate sibling repo, not a subdirectory of
-#  this one — it is NOT checked out here and has no CI of its own yet.
-#  Admin-specific lint/test/build steps were removed because they
-#  referenced a "myIU-admin/" path that doesn't exist in this checkout.
+#  Admin runs its own workflow in the separate myIU-admin repository.
 # ─────────────────────────────────────────────────────────────────
 name: CI
 
@@ -39,7 +33,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: frontend
-        run: npm ci --frozen-lockfile
+        run: npm ci
 
       - name: Type-check
         working-directory: frontend
@@ -47,13 +41,16 @@ jobs:
 
       - name: Lint
         working-directory: frontend
-        run: npm run lint --if-present
+        run: npm run lint
+
+      - name: Test
+        working-directory: frontend
+        run: npm test
 
   # ── Portal backend tests ───────────────────────────────────────
   test-portal:
     name: Portal backend tests
     runs-on: ubuntu-latest
-    # Testcontainers needs Docker daemon — ubuntu-latest has it
     steps:
       - uses: actions/checkout@v4
 
@@ -64,7 +61,7 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
-      - name: Run tests (Testcontainers spins up real PostgreSQL)
+      - name: Run tests
         working-directory: backend
         run: ./mvnw test --no-transfer-progress
         env:

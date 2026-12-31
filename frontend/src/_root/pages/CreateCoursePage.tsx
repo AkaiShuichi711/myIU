@@ -1,7 +1,7 @@
 ﻿import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Check, Loader2 } from 'lucide-react';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import { useCreateCourse } from '@/lib/react-query/queriesAndMutations';
 import { COVER_OPTIONS, COVER_GRADIENTS, SEMESTERS, INPUT_CLS } from '@/constants/courses';
 
@@ -26,7 +26,7 @@ const CreateCoursePage = () => {
     if (!form.code.trim() || !form.name.trim()) return;
     try {
       const course = await createCourse({ ...form, creatorId: user.id });
-      navigate(`/courses/${(course as any).$id}`);
+      navigate(`/courses/${course.$id}`);
     } catch (err) {
       console.error(err);
     }
@@ -101,7 +101,7 @@ const CreateCoursePage = () => {
               </label>
               <textarea
                 value={form.description}
-                onChange={set('description') as any}
+                onChange={set('description')}
                 placeholder="Mô tả ngắn về nội dung môn học..."
                 rows={3}
                 className={INPUT_CLS + ' resize-none'}

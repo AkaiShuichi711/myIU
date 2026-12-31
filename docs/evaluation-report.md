@@ -1,20 +1,20 @@
 # myIU — Báo cáo Đánh giá Triển khai (Implementation & Evaluation Report)
 
-*Viết theo cùng khung Chương 4–5 (Implementation and Results / Discussion and Evaluation) như report "MediMaster" của Huỳnh Ngọc Anh Thư (ITCSIU21034) — nhưng với một nguyên tắc khác biệt cốt lõi: **mọi con số dưới đây đều vừa được chạy thật, ngay trước khi viết dòng này**, không dựng lại từ trí nhớ hay suy đoán. Chỗ nào chưa có công cụ/số liệu thật, báo cáo ghi rõ "chưa làm" thay vì bịa ra một kết quả nghe hợp lý.*
+*Báo cáo phân biệt kết quả đánh giá ban đầu với các kiểm tra cập nhật trong lần rà soát hiện tại. Các kết quả local không chứng minh trạng thái triển khai production.*
 
 ---
 
 ## 1. Phạm vi đánh giá
 
 Hệ thống gồm 2 backend độc lập chia sẻ 1 PostgreSQL:
-- **myIU (Portal)** — Spring Boot 3.4.1 / Java 21, `:8080`, sở hữu schema qua Flyway (V1–V12).
+- **myIU (Portal)** — Spring Boot 3.4.1 / Java 21, `:8080`, sở hữu schema qua Flyway (V1–V12); demo seeds chỉ ở local/dev.
 - **myIU-admin (Admin Panel)** — Spring Boot 3.4.1 / Java 21, `:8081`, `ddl-auto: none`.
 
 Kiến trúc chi tiết đã có ở `docs/system-design.html` và `docs/codebase-reference.html`; báo cáo này không lặp lại phần đó, mà tập trung vào phần MediMaster-report gọi là "Results" và "Evaluation" — tức là: **hệ thống có thực sự chạy đúng như nó tuyên bố không, và bằng chứng là gì.**
 
 ---
 
-## 2. Kết quả kiểm thử tự động (Test Results) — số liệu thật, chạy trực tiếp hôm nay
+## 2. Kết quả kiểm thử tự động (Test Results)
 
 ### 2.1 Portal backend (`myIU/backend`)
 
@@ -30,24 +30,20 @@ Phát hiện khi chạy lần đầu: `SessionServiceTest.createSession_uses_x_f
 - Sửa `createSession_uses_x_forwarded_for_header` → `createSession_uses_x_forwarded_for_header_only_from_trusted_proxy`, stub đúng `getRemoteAddr()` = `127.0.0.1` (peer tin cậy) để test phản ánh đúng hành vi hiện tại.
 - **Thêm mới** `createSession_ignores_x_forwarded_for_from_untrusted_peer` — regression test riêng cho chính lỗ hổng IP-spoofing đã vá: peer public (`8.8.8.8`) + header `X-Forwarded-For` giả mạo → phải bị bỏ qua.
 
-→ Tổng test của Portal backend: **8 test, 100% pass**, nhưng đây là toàn bộ những gì tồn tại — chỉ 2 class (`GeoIpServiceTest`, `SessionServiceTest`), cả hai đều là unit test kèm Mockito. Không có integration test nào chạm DB thật, dù `docs/backend/README.md` từng ghi "Testcontainers PostgreSQL thật" — câu đó mô tả **CI có khả năng chạy Testcontainers nếu có test dùng nó**, không phải đã có test nào thực sự dùng.
+→ Ở lần kiểm tra cập nhật, Portal backend có **12 test pass** trong ba class `GeoIpServiceTest`, `SessionServiceTest` và `OAuth2ProvisionedUserTest`. Đây là unit test; không có integration test chạm DB thật.
 
 ### 2.2 Admin backend (`myIU-admin/backend`)
 
-```
-find backend/src/test → không tồn tại thư mục
-```
-
-**0 test.** Toàn bộ nghiệp vụ cascade-delete, FK-violation handling, session revoke, GPS mirror field — không có gì được test tự động.
+Có 5 unit test: một test kiểm tra email trùng không phân biệt hoa thường và bốn test khởi tạo tài khoản admin. Cascade-delete, FK-violation handling và session revoke chưa có kiểm thử tự động tương ứng.
 
 ### 2.3 Portal frontend (`myIU/frontend`) — ESLint thật, `--max-warnings 0`
 
 ```
 npm run lint
-✖ 177 problems (165 errors, 12 warnings)
+Pass, không có lỗi hoặc cảnh báo.
 ```
 
-Đáng chú ý: `package.json` cấu hình `--max-warnings 0`, nghĩa là **theo đúng định nghĩa lint script của chính dự án, build này đang fail** — không phải "còn vài warning chấp nhận được", mà là vượt ngưỡng do chính dự án đặt ra. Phần lớn là `@typescript-eslint/no-explicit-any` và biến khai báo nhưng không dùng (`no-unused-vars`).
+Lint vẫn áp dụng `--max-warnings 0`. Ngoài ra, `npm test` kiểm tra xử lý response API có dữ liệu null hoặc bị lược bỏ; `npm run build` cũng đã pass local.
 
 ### 2.4 Admin frontend (`myIU-admin/frontend`)
 
@@ -60,11 +56,12 @@ Không có script lint nào được cấu hình — không phải "lint sạch"
 
 ### 2.5 CI thực sự sẽ nói gì
 
-`myIU/.github/workflows/ci.yml` cấu hình 2 job chạy trên mọi push/PR vào `main`/`develop`:
-- `lint-frontend`: `npx tsc --noEmit` + `npm run lint --if-present`
+`myIU/.github/workflows/ci.yml` cấu hình các job chạy trên push/PR vào `main`/`develop`:
+- `lint-frontend`: `npx tsc --noEmit`, `npm run lint` và `npm test`
 - `test-portal`: `./mvnw test --no-transfer-progress`
+- `build-check`: build hai Docker image Portal sau backend test.
 
-Tức là **CI đã được viết đúng để bắt được cả 2 vấn đề trên** (test đỏ + lint vượt ngưỡng) — vấn đề không phải là thiếu CI, mà là không có bằng chứng CI từng chạy xanh trên nhánh `main` hiện tại trước các lần merge trong phiên làm việc này (không có quyền truy cập GitHub Actions dashboard để xác nhận trực tiếp, nhưng chạy lại y hệt lệnh CI trên máy local cho kết quả đỏ ở cả 2 job, tại đúng thời điểm này).
+Kết quả local không thay thế kết quả GitHub Actions hoặc xác nhận triển khai. Admin có workflow build frontend và backend riêng.
 
 ---
 
@@ -90,10 +87,10 @@ Không có Snyk/SonarQube scan nào từng chạy trên 2 repo này (xem mục 4
 
 So với chuẩn mực report MediMaster (32 test suite / 192 test case, SonarQube, Snyk, Clinic.js profiling, load benchmark, chaos testing), myIU **chưa có** ở thời điểm báo cáo này:
 
-- **Không có SAST/SCA scan** (không SonarQube, không Snyk) trên cả 2 repo — không biết được có lỗ hổng dependency nào đang treo lơ lửng hay không.
+- **Chưa có bằng chứng chạy SonarQube hoặc Snyk.** Trong lần build Docker frontend, `npm ci` báo Portal có 28 advisory và Admin có 18 advisory; các con số gồm cả dependency phát triển và bắc cầu, chưa được phân tích mức độ ảnh hưởng thực tế.
 - **Không có performance/load benchmark** nào từng chạy — không có số liệu latency/throughput thật để trích dẫn.
 - **Không có integration test chạm DB thật** — Testcontainers được nhắc tới trong tài liệu CI nhưng chưa có test nào thực sự dùng nó.
-- **Admin backend: 0 test.** Toàn bộ logic cascade-delete, FK-violation mapping, revoke session — rủi ro cao nhất trong cả hệ thống về mặt "không ai biết nó còn đúng sau lần sửa tiếp theo hay không" — lại đang là phần không có lưới an toàn nào.
+- **Admin backend:** đã có unit test cho bootstrap và email trùng, nhưng chưa có test cho cascade-delete, FK-violation mapping và revoke session.
 - **Admin frontend: chưa cấu hình lint.**
 - **CI được viết đúng nhưng chưa xác nhận đã từng xanh** trên các lần merge thẳng vào `main` trong phiên làm việc vừa qua.
 
@@ -103,7 +100,7 @@ So với chuẩn mực report MediMaster (32 test suite / 192 test case, SonarQu
 
 ## 5. Kết luận
 
-Tính năng thì thật: SSO Azure AD, JWT xuyên 2 service, WebSocket real-time, GPS reverse-geocoding, cascade-delete có chủ đích, IP-trust hardening — tất cả đều chạy được và đã được xác minh bằng tay. Nhưng khoảng cách với một report ở tầm MediMaster không nằm ở tính năng, mà nằm ở **lớp bằng chứng đứng sau tính năng**: MediMaster trích dẫn số test suite, % pass, kết quả SonarQube/Snyk, benchmark latency thật; myIU tới trước báo cáo này thậm chí không tự biết bộ test 8 case ít ỏi của mình đang đỏ.
+Các thành phần được ghi nhận trong code gồm SSO Azure AD, JWT, GPS reverse-geocoding, cascade-delete và IP-trust hardening. Nhận định về kiểm thử trong báo cáo này phản ánh thời điểm đánh giá, không chứng minh trạng thái triển khai hiện tại. Cần bổ sung bằng chứng kiểm thử, kết quả phân tích bảo mật và benchmark đo thực tế trước khi đưa ra kết luận.
 
 Việc đáng làm tiếp theo, theo đúng thứ tự ưu tiên rút ra từ chính báo cáo này:
 1. Bật `test-portal` job trên CI thật, xác nhận xanh, biến nó thành điều kiện bắt buộc để merge (branch protection) — không merge thẳng vào `main` khi CI chưa chạy xong.

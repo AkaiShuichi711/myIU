@@ -5,21 +5,22 @@ import {
   Loader2, GraduationCap, Briefcase, Home,
   UserCheck, Info,
 } from 'lucide-react';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import { isAdminRole, isLecturerRole } from '@/lib/utils';
 import {
   useGetCoursesByLecturer,
   useGetCoursesByStudent,
 } from '@/lib/react-query/queriesAndMutations';
+import type { ICourse } from '@/types';
 
 // ── Course Card ───────────────────────────────────────────────────────────────
-const CourseCard = ({ course, role }: { course: any; role: 'lecturer' | 'student' }) => {
+const CourseCard = ({ course, role }: { course: ICourse; role: 'lecturer' | 'student' }) => {
   const coverColor = course.coverColor ?? '#0057A8';
   return (
     <Link
       to={`/courses/${course.$id}`}
       className="group block bg-white dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-hidden hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200"
-      style={{ ['--hover-shadow' as any]: `${coverColor}20` }}
+      style={{ '--hover-shadow': `${coverColor}20` } as React.CSSProperties}
     >
       <div className="h-[72px] relative bg-[#0B2275] dark:bg-[#0B2275]/90 border-b border-[#0B2275]/20">
         <div className="absolute inset-0 flex items-center px-4">
@@ -70,12 +71,12 @@ const CoursesPage = () => {
   const { data: learningCourses  = [], isPending: loadingLearning  } = useGetCoursesByStudent(user.id, !isLecturer && !isAdmin);
 
   const isLoading = tab === 'teaching' ? loadingTeaching : loadingLearning;
-  const rawCourses = (tab === 'teaching' ? teachingCourses : learningCourses) as any[];
+  const rawCourses = (tab === 'teaching' ? teachingCourses : learningCourses) as ICourse[];
   const courses = rawCourses;
 
   const TAB_DEFS = [
-    { id: 'teaching' as const, label: 'Giảng dạy', icon: Briefcase,     count: (teachingCourses as any[]).length, visible: isLecturer },
-    { id: 'learning' as const, label: 'Học tập',   icon: GraduationCap, count: (learningCourses  as any[]).length, visible: isStudent  },
+    { id: 'teaching' as const, label: 'Giảng dạy', icon: Briefcase,     count: teachingCourses.length, visible: isLecturer },
+    { id: 'learning' as const, label: 'Học tập',   icon: GraduationCap, count: learningCourses.length, visible: isStudent  },
   ].filter((t) => t.visible);
 
   return (
@@ -197,7 +198,7 @@ const CoursesPage = () => {
 
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {courses.map((course: any) => (
+            {courses.map((course) => (
               <CourseCard key={course.$id} course={course} role={tab === 'teaching' ? 'lecturer' : 'student'} />
             ))}
           </div>

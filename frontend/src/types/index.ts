@@ -5,10 +5,7 @@ export type IContextType = {
   setUser: React.Dispatch<React.SetStateAction<Passer>>;
   setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>;
   checkAuthUser: () => Promise<boolean>;
-  signIn: () => Promise<void>;
   signOut: () => Promise<void>;
-  getProfileData: () => Promise<any>;
-  getTenantData: () => Promise<any>;
 };
 
 export type Passer = {
@@ -21,97 +18,15 @@ export type Passer = {
   roles: string[];
 };
 
-export type IUser = {
-  $id: string;
-  accountId: string;
-  name: string;
-  username: string;
-  email: string;
-  imageUrl: string;
-  bio: string;
-  posts?: string[];
-  liked?: string[];
-  roles?: string[];
-  authProvider?: string;
-};
-
-export type IPost = {
-  $id: string;
-  creator: IUser | string;
-  caption: string;
-  imageUrl: string;
-  imageId: string;
-  mediaUrls?: string[];
-  mediaIds?: string[];
-  mediaTypes?: string[];
-  location?: string;
-  tags: string[];
-  likes: string[];
-  $createdAt: string;
-  $updatedAt: string;
-};
-
-export type INewUser = {
-  name: string;
-  email: string;
-  username: string;
-  Password: string;
-};
-
-export type INewPost = {
-  userId: string;
-  caption: string;
-  location: string;
-  tags?: string;
-  files: File[];
-  imageUrl?: string;
-  imageId?: string;
-};
-
-export type IUpdatePost = {
-  postId: string;
-  caption?: string;
-  imageUrl?: string;
-  imageId: string;
-  file: File[];
-  location?: string;
-  tags?: string;
-};
-
 export type IUpdateUser = {
   userId: string;
   name: string;
   bio: string;
-  imageId?: string;
   imageUrl?: string;
   file: File[];
 };
 
 // ─── Phase 2 Types ─────────────────────────────────────────────────────────────
-
-export type IComment = {
-  $id: string;
-  postId: string;
-  userId: string;
-  authorName: string;
-  authorImage?: string;
-  body: string;
-  taggedUsers?: string[];
-  $createdAt: string;
-};
-
-export type INotification = {
-  $id: string;
-  userId: string;
-  type: 'like' | 'comment' | 'mention' | 'tag';
-  actorId: string;
-  actorName: string;
-  postId?: string;
-  commentId?: string;
-  message: string;
-  read: boolean;
-  $createdAt: string;
-};
 
 export type AppNotifType =
   | 'form_approved' | 'form_rejected' | 'form_pending'
@@ -169,7 +84,10 @@ export type IFormSubmission = {
   $updatedAt: string;
 };
 
-export type INewFormSubmission = Omit<IFormSubmission, '$id' | '$createdAt' | '$updatedAt' | 'status' | 'rejectionReason'>;
+export type INewFormSubmission = Omit<IFormSubmission, '$id' | '$createdAt' | '$updatedAt' | 'status' | 'rejectionReason' | 'uploadedFileId' | 'uploadedFileUrl'> & {
+  uploadedFileId: string | null;
+  uploadedFileUrl: string | null;
+};
 export type IUpdateFormSubmission = { id: string; status: SubmissionStatus; rejectionReason?: string };
 
 // ─── Phase 4 – Grades ─────────────────────────────────────────────────────────
@@ -309,4 +227,66 @@ export type SupportTicketDTO = {
   status: 'open' | 'in_progress' | 'resolved' | 'closed';
   response: string | null;
   createdAt: string;
+};
+
+export type ApiEntity<T> = Omit<T, '$id' | '$createdAt' | '$updatedAt'> & {
+  id: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type LoginSession = {
+  id: string;
+  ipAddress?: string;
+  country?: string;
+  city?: string;
+  countryCode?: string;
+  province?: string;
+  district?: string;
+  ward?: string;
+  browser?: string;
+  browserVersion?: string;
+  os?: string;
+  deviceType?: 'desktop' | 'mobile' | 'tablet';
+  current?: boolean;
+  createdAt?: string;
+  lastActive?: string;
+};
+
+export type TimetableEntry = {
+  scheduleId: string;
+  courseId: string;
+  courseName: string;
+  courseCode: string;
+  coverColor: string;
+  semester: string;
+  dayOfWeek: string;
+  startTime: string;
+  endTime: string;
+  room: string;
+};
+
+export type AssignmentSubmission = {
+  id: string;
+  coursePostId: string;
+  studentId: string;
+  studentName: string;
+  fileUrl?: string;
+  fileId?: string;
+  fileName?: string;
+  textContent?: string;
+  status: 'SUBMITTED' | 'LATE' | 'GRADED';
+  score?: number;
+  feedback?: string;
+  submittedAt: string;
+};
+
+export type AttendanceRecord = {
+  id: string;
+  courseId: string;
+  studentId: string;
+  studentName: string;
+  date: string;
+  status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
+  note?: string;
 };

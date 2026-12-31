@@ -1,0 +1,14 @@
+flowchart TD
+    S(["Start"]) --> A["Open course"]
+    A --> B["GET /api/course-posts?courseId=..."]
+    B --> C["Select assignment"]
+    C --> D["Enter submission text or file link"]
+    D --> E["POST /api/submissions"]
+    E --> F{"Request succeeds?"}
+    F -->|"No"| G["Submission not saved"]
+    F -->|"Yes"| H["Submission saved"]
+    H --> I["Lecturer opens submissions"]
+    I --> J["GET /api/submissions?coursePostId=..."]
+    J --> K["Lecturer enters score and feedback"]
+    K --> L["PUT /api/submissions/{id}/grade"]
+    L --> M(["Grade saved"])

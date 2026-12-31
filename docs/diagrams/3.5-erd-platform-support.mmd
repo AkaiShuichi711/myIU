@@ -1,0 +1,87 @@
+erDiagram
+    USER {
+        uuid id PK
+        string email UK
+        string name
+    }
+    NOTIFICATION {
+        uuid id PK
+        uuid user_id FK
+        string type
+        string actor_name
+        text message
+        boolean read
+        string link_to
+        timestamp created_at
+    }
+    LOGIN_SESSION {
+        uuid id PK
+        uuid user_id FK
+        string ip_address
+        string country
+        string city
+        string country_code
+        double latitude "opt-in GPS, nullable"
+        double longitude "opt-in GPS, nullable"
+        string province "reverse-geocoded, nullable"
+        string district "reverse-geocoded, nullable"
+        string ward "reverse-geocoded, nullable"
+        string browser
+        string browser_version
+        string os
+        string device_type
+        text raw_user_agent
+        boolean is_revoked
+        timestamp created_at
+        timestamp last_active
+    }
+    FORM_TEMPLATE {
+        uuid id PK
+        string title
+        text description
+        string file_url
+        string file_name
+        string file_type
+        boolean is_active
+        uuid created_by FK
+        timestamp created_at
+    }
+    FORM_SUBMISSION {
+        uuid id PK
+        uuid form_template_id FK
+        uuid submitter_id FK
+        string uploaded_file_url
+        string approver_email
+        string status
+        text rejection_reason
+        timestamp created_at
+    }
+    SUPPORT_TICKET {
+        uuid id PK
+        uuid submitter_id FK
+        string service
+        string need
+        text description
+        string attachment_url
+        string status
+        text response
+        string resolved_by
+        timestamp created_at
+        timestamp updated_at
+    }
+    STORED_FILE {
+        uuid id PK
+        string original_name
+        string stored_name
+        string content_type
+        long size_bytes
+        uuid uploaded_by FK
+        timestamp created_at
+    }
+
+    USER ||--o{ NOTIFICATION : "receives"
+    USER ||--o{ LOGIN_SESSION : "opens"
+    FORM_TEMPLATE o|--o{ FORM_SUBMISSION : "receives"
+    USER ||--o{ FORM_SUBMISSION : "submits"
+    USER ||--o{ SUPPORT_TICKET : "files"
+    USER o|--o{ STORED_FILE : "uploads"

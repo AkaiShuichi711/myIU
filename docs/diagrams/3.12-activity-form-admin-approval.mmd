@@ -1,0 +1,15 @@
+flowchart TD
+    S(["Start"]) --> A["Open forms"]
+    A --> B["GET /api/forms/templates"]
+    B --> C["Download and complete a template"]
+    C --> D["Choose a file and approver"]
+    D --> E["POST /api/forms/submissions"]
+    E --> F["POST /api/forms/submissions/{id}/upload"]
+    F --> G["Submission pending"]
+    G --> H{"Review surface"}
+    H -->|"Portal approver"| I["PUT /api/forms/submissions/{id}"]
+    H -->|"Admin panel"| J["PUT /api/forms/submissions/{id}/status"]
+    I --> K["Status approved or rejected"]
+    J --> K
+    K --> L["Submitter checks My Requests"]
+    L --> End(["End"])

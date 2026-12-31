@@ -1,6 +1,6 @@
 ﻿import { useState, useRef, useEffect } from 'react';
 import { X, Upload, Search, Check, Loader2, FileText, User } from 'lucide-react';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import { uploadFormSubmissionFile } from '@/lib/appwrite/api';
 import { useCreateFormSubmission } from '@/lib/react-query/queriesAndMutations';
 import { api } from '@/lib/api/client';
@@ -83,12 +83,12 @@ const FormSubmitModal = ({ template, onClose, onSuccess }: Props) => {
         submitterEmail: user.email,
         formTemplateId: template.$id,
         formTitle:      template.title,
-        uploadedFileId:  null as any,
-        uploadedFileUrl: null as any,
+        uploadedFileId:  null,
+        uploadedFileUrl: null,
         approverEmail,
         approverName: approverName || approverEmail,
       });
-      if (!doc) throw new Error('Tạo yêu cầu thất bại');
+      if (!doc?.$id) throw new Error('Tạo yêu cầu thất bại: thiếu mã yêu cầu');
 
       // Step 2: upload the completed form file
       setSubmitStep('uploading');
@@ -99,8 +99,8 @@ const FormSubmitModal = ({ template, onClose, onSuccess }: Props) => {
       // has no pending state updates when the parent unmounts it.
       setIsSubmitting(false);
       onSuccess();
-    } catch (e: any) {
-      setError(e.message || 'Đã có lỗi xảy ra');
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Đã có lỗi xảy ra');
       setSubmitStep('idle');
       setIsSubmitting(false);
     }

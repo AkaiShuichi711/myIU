@@ -34,7 +34,7 @@ app:
 logging:
   level:
     com.myiu: DEBUG
-    org.springframework.security: DEBUG
+    org.springframework.security: INFO
     org.flywaydb: INFO
   pattern:
     console: "%d{HH:mm:ss.SSS} %-5level [%X{requestId:-}] %logger{25} - %msg%n"
@@ -42,3 +42,8 @@ logging:
 springdoc:
   swagger-ui:
     enabled: true               # Swagger UI available at /swagger-ui.html
+
+management:
+  health:
+    mail:
+      enabled: false

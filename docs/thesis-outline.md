@@ -14,7 +14,7 @@
 
 **1.3 Scope and Objectives**
 - Phạm vi: Portal (sinh viên + giảng viên) + Admin Panel (quản trị viên), 2 ứng dụng độc lập
-- Mục tiêu: SSO Microsoft, quản lý khóa học, thời khóa biểu, điểm số, điểm danh, bài tập, mạng xã hội học thuật, đơn từ hành chính, **theo dõi phiên đăng nhập với định vị vị trí [MỚI]**
+- Mục tiêu: SSO Microsoft, quản lý khóa học, thời khóa biểu, điểm số, điểm danh, bài tập, đơn từ hành chính, **theo dõi phiên đăng nhập với định vị vị trí [MỚI]**
 
 **1.4 Assumptions and Solution** — Giả định tổ chức dùng Microsoft 365/Azure AD. Giải pháp: 2 backend độc lập (portal :8080, admin :8081) chia sẻ PostgreSQL, schema do Flyway của portal sở hữu.
 
@@ -36,7 +36,7 @@
 
 **2.6 Cổng thông tin sinh viên tại đại học Việt Nam** (HCMUT, UEH, UIT) — Ưu điểm / hạn chế (UI cũ, không app mobile, không SSO hiện đại).
 
-**2.7 Gap Identification and Proposed Enhancements** — Khoảng trống: tích hợp SSO doanh nghiệp, social feed học thuật, admin panel tách biệt, real-time notification (WebSocket push thật, không phải polling). myIU giải quyết cả 4.
+**2.7 Gap Identification and Proposed Enhancements** — Phạm vi thiết kế: tích hợp Microsoft SSO, admin panel tách biệt và thông báo do quản trị viên gửi.
 
 **2.8 Summary**
 
@@ -56,7 +56,7 @@
 - Identity & Access: `users`, `admin_users`, `login_sessions` (**+ latitude/longitude/province/district/ward [MỚI]**)
 - Academic Core: `courses`, `course_groups`, `group_members`, `course_schedules`
 - Assessment & Progress: `course_posts`, `assignment_submissions`, `attendance_records`, `course_grades`
-- Communication & Social: `posts`, `post_tags`, `comments`, `notifications`
+- Communication: `notifications`
 - Administrative Services: `form_templates`, `form_submissions`, `support_tickets`
 - **[MỚI] Referential integrity policy**: phân loại 7 khóa ngoại tham chiếu `users(id)` thành 2 nhóm bản chất khác nhau — dữ liệu sở hữu riêng (cascade an toàn) vs. nội dung người khác phụ thuộc vào (cascade ảnh hưởng người khác); chọn cascade toàn bộ có chủ đích cho ngữ cảnh dữ liệu hiện tại (migration V11)
 
@@ -64,7 +64,7 @@
 
 **3.5 Use Case Analysis**
 - Actors: Student, Lecturer, Admin
-- Use Case Groups: Authentication, Course Management, Timetable, Grade Lookup, Attendance, Assignment Submission, Social Feed, Form Submission, Admin Dashboard, **Session Monitoring with Location [MỚI]**
+- Use Case Groups: Authentication, Course Management, Timetable, Grade Lookup, Attendance, Assignment Submission, Form Submission, Admin Dashboard, **Session Monitoring with Location [MỚI]**
 - Critical Flows: SSO OAuth2 callback → JWT issuance; Flyway migration sequence; lazy-load transaction boundary (OSIV disabled)
 
 **3.6 Authentication and Authorization Architecture**
@@ -75,13 +75,12 @@
 - Không lưu password, JWT stateless, secret riêng biệt giữa 2 backend
 - **[MỚI]** Sau đăng nhập, luồng opt-in: xin quyền GPS trình duyệt một lần → nếu đồng ý, reverse-geocode qua OpenStreetMap Nominatim xuống tới phường/quận/tỉnh; so sánh với giới hạn vật lý của định vị theo IP (chỉ tới cấp thành phố, không bao giờ xuống được quận/phường dù dùng dịch vụ trả phí)
 
-**3.8 Real-Time Notification System** *(sửa lại cho đúng — đây là WebSocket push thật, không phải polling)*
-- Kiến trúc: `NotificationService.push()` → STOMP broker `/topic/notifications/{userId}` → `useNotificationSocket.ts` (SockJS) nhận real-time
-- `WebSocketAuthInterceptor` xác thực JWT ngay tại STOMP CONNECT frame
-- Trigger: nộp bài, chấm điểm, duyệt/từ chối đơn, broadcast từ admin
+**3.8 Notification System**
+- Admin broadcast lưu thông báo vào cơ sở dữ liệu; Portal đọc qua REST và làm mới định kỳ 5 phút khi truy vấn đang hoạt động.
+- Chưa có trigger thông báo khi nộp bài, chấm điểm hoặc duyệt/từ chối đơn.
 
 **3.9 Data Migration Strategy with Flyway**
-- `db/migration/` (**V1–V12**, schema mọi môi trường) + `db/seed/` (V7, V10, chỉ local/dev)
+- `db/migration/` (**V1–V12**, schema mọi môi trường) + `db/seed/` (V7, V10; chỉ local/dev)
 - UUID qua `gen_random_uuid()`
 - **[MỚI]** Ví dụ migration phát sinh từ phát hiện lỗi trong lúc test (V11 cascade-delete, V12 GPS columns) — minh hoạ migration-as-code hỗ trợ phát triển lặp (iterative development) tốt thế nào
 
@@ -100,7 +99,7 @@
 **4.2 Frontend Implementation (Portal)**
 - React 18 + Vite + TypeScript, React Query (caching, mutation hooks)
 - React Router v6, protected routes theo role
-- Trang chính: `TimetablePage`, `CoursesPage`, `CourseDetail`, Social Feed, `FormsPage`
+- Trang chính: `TimetablePage`, `CoursesPage`, `CourseDetail`, `FormsPage`
 - **[MỚI]** `Settings.tsx` — quản lý phiên đăng nhập (revoke), `geoLocation.ts` hook xin quyền GPS fire-and-forget sau login
 
 **4.3 Admin Panel Implementation**
@@ -111,9 +110,9 @@
 
 **4.4 API Documentation and Testing**
 - Swagger UI (`/swagger-ui.html`) local/dev, Springdoc OpenAPI
-- Integration test với Testcontainers PostgreSQL thật (không mock DB) — xác nhận qua `ci.yml`
+- Unit test Portal và Admin; chưa có integration test kết nối PostgreSQL thật.
 
-**4.5 Results** — Screenshots: Portal (Trang chủ, Thời khóa biểu, Khóa học, Bảng điểm, Social Feed, Đơn từ, **Settings/Sessions với vị trí GPS**) và Admin (Dashboard, Users, Courses, **Sessions với vị trí**).
+**4.5 Results** — Screenshots: Portal (Trang chủ, Thời khóa biểu, Khóa học, Bảng điểm, Đơn từ, **Settings/Sessions với vị trí GPS**) và Admin (Dashboard, Users, Courses, **Sessions với vị trí**). Deployment demo: two independent Cloudflare Pages frontends and Render APIs share Neon PostgreSQL and Object Storage; Portal owns Flyway migrations. GitHub Actions validates both repositories independently; Pages and Render auto-deploy on commits to their production branches without waiting for CI. Render Free services can spin down, so describe this as a demo deployment rather than an always-on production service.
 
 ---
 
@@ -135,7 +134,6 @@
 *Performance* — OSIV disabled buộc transaction boundary tường minh (tốt cho N+1 prevention); Caffeine cache (Admin); React Query client-side caching.
 
 *Technical Debt & Trade-offs* — Đã verify lại từng claim với codebase thật:
-- ✅ Các hành động like/comment/mention không còn gửi notification bằng hook riêng phía frontend vì backend không có endpoint tạo notification tương ứng; notification do các service backend tạo và đẩy qua WebSocket khi nghiệp vụ có hỗ trợ
 - ✅ `POST /api/auth/register` trả 405 theo chủ đích ("Self-registration is disabled")
 - ~~❌ "ROLE_LECTURER uppercase check chưa khớp stored value"~~ — **bỏ claim này**: kiểm tra toàn bộ `@PreAuthorize("hasRole(...))")` trong codebase đều dùng `'lecturer'` chữ thường nhất quán, khớp đúng cách `UserDetailsServiceImpl` thêm tiền tố `ROLE_`; không tìm thấy bằng chứng bug này tồn tại
 - **[MỚI]** Trust boundary hiện suy luận "đáng tin" từ peer là private/loopback thay vì allowlist tường minh — đủ dùng cho single-host nhưng cần allowlist cấu hình qua env var cho topology phức tạp hơn (xem 6.2)
@@ -150,12 +148,10 @@
 **6.2 Future Work and Technical Debt Mitigation**
 - Mobile app (React Native) dùng chung backend API
 - Chuyển sang microservices nếu scale lên nhiều trường
-- ~~WebSocket/SSE cho real-time notification thay polling~~ — **bỏ, đã có real-time push từ đầu (3.8)**
-- **[MỚI]** Xây lại pipeline CI/CD thật sự chạy được: `deploy-dev.yml`/`deploy-prod.yml` cũ giả định myIU-admin là thư mục con của repo này (thực tế là repo riêng) — chưa từng deploy thành công, đã gỡ thay vì để hỏng; cần thiết kế lại cho đúng 2-repo topology (checkout kép hoặc pipeline riêng mỗi repo)
+- **[MỚI]** Tăng độ tin cậy của release automation: hiện Pages và Render deploy theo commit; có thể gate merge/deploy theo CI (sau khi làm sạch các lỗi lint hiện có), bổ sung smoke tests sau deploy, staged rollout và rollback tự động.
 - **[MỚI]** Allowlist IP tin cậy tường minh (cấu hình qua env var) thay cho heuristic private/loopback hiện tại
 - Observability: structured logging, Prometheus metrics (đã có `/actuator/prometheus`), Grafana dashboard
 - Multi-tenant nếu mở rộng ra nhiều trường đại học
-- Nếu cần notification tự động cho like/comment/mention, bổ sung endpoint hoặc xử lý tạo notification ở backend thay vì gọi trực tiếp từ frontend
 
 ---
 

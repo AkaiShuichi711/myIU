@@ -1,0 +1,24 @@
+flowchart LR
+    SV["fa:fa-user Student"]
+    GV["fa:fa-chalkboard-teacher Lecturer"]
+    AD["fa:fa-user-shield Admin"]
+    MS["fa:fa-microsoft Microsoft\nAzure AD"]
+    SMTP["fa:fa-envelope SMTP\nServer"]
+
+    SYS(["myIU LMS\nSystem"])
+
+    SV -->|"Login request\nCourse access, Submissions\nForm requests, Support tickets"| SYS
+    SYS -->|"Course content, Grades\nAttendance, Notifications\nForm results"| SV
+
+    GV -->|"Login request\nCourse materials\nGrade entries, Attendance marks"| SYS
+    SYS -->|"Submission alerts\nCourse reports\nStudent data"| GV
+
+    AD -->|"Admin credentials\nUser account data\nSystem config"| SYS
+    SYS -->|"Analytics, Dashboard stats\nAudit logs, Session data"| AD
+
+    MS -->|"Authorization code\nAccess token, User profile"| SYS
+    SYS -->|"OAuth2 authorization request"| MS
+
+    SYS -->|"Notification emails\nPassword reset links"| SMTP
+
+    style SYS fill:#21262D,stroke:#58A6FF,color:#E6EDF3,font-size:14px

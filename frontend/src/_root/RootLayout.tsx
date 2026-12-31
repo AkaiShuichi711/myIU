@@ -1,12 +1,10 @@
 ﻿import { Outlet, Navigate } from "react-router-dom";
-import { useUserContext } from "@/context/AuthContext";
+import { useUserContext } from "@/context/userContext";
 import { LeftSidebar, Topbar } from "@/components/shared";
 import { Loader2 } from "lucide-react";
-import { useNotificationSocket } from "@/hooks/useNotificationSocket";
 
 const RootLayout = () => {
-  const { isAuthenticated, isLoading, user } = useUserContext();
-  useNotificationSocket(user?.id ?? '');
+  const { isAuthenticated, isLoading } = useUserContext();
 
   if (isLoading) {
     return (

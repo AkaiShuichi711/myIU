@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor U as User
+    participant FE as Portal frontend
+    participant BE as Portal backend
+    participant MS as Microsoft Entra ID
+    participant DB as PostgreSQL
+    U->>FE: Select Microsoft sign-in
+    FE->>BE: GET /oauth2/authorization/microsoft
+    BE-->>U: Redirect to Microsoft
+    U->>MS: Authenticate
+    MS-->>BE: Authorization code callback
+    BE->>MS: Exchange code for tokens
+    MS-->>BE: Token response
+    BE->>DB: Look up provisioned user by email
+    alt Missing or inactive user
+        BE-->>FE: Redirect to sign-in with error
+    else Active provisioned user
+        BE->>DB: Create login session
+        BE-->>FE: Redirect to /auth/callback with Portal JWT
+        FE->>BE: GET /api/auth/me with Portal JWT
+        BE-->>FE: Current user
+    end

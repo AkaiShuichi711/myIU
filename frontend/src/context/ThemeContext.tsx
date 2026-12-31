@@ -1,20 +1,5 @@
-import { createContext, useCallback, useContext, useEffect } from 'react';
-
-export type Theme = 'light' | 'dark';
-
-interface ThemeContextType {
-  theme: Theme;
-  toggleTheme: () => void;
-  pauseTheme: () => void;
-  resumeTheme: () => void;
-}
-
-const ThemeContext = createContext<ThemeContextType>({
-  theme: 'light',
-  toggleTheme: () => {},
-  pauseTheme: () => {},
-  resumeTheme: () => {},
-});
+import { useCallback, useEffect } from 'react';
+import { ThemeContext } from './theme-context';
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
@@ -30,5 +15,3 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     </ThemeContext.Provider>
   );
 };
-
-export const useTheme = () => useContext(ThemeContext);

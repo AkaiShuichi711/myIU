@@ -1,0 +1,103 @@
+erDiagram
+    USER {
+        uuid id PK
+        string email UK
+        string name
+        string username UK
+        string auth_provider
+        boolean is_active
+        string provisioned_by
+        timestamp provisioned_at
+        timestamp created_at
+    }
+    COURSE {
+        uuid id PK
+        string name
+        string code
+        string description
+        string semester
+        boolean is_active
+        uuid creator_id FK
+        timestamp created_at
+    }
+    COURSE_GROUP {
+        uuid id PK
+        uuid course_id FK
+        uuid lecturer_id FK
+        string name
+        string description
+        timestamp created_at
+    }
+    GROUP_MEMBER {
+        uuid id PK
+        uuid group_id FK
+        uuid course_id FK
+        uuid student_id FK
+        string student_name
+        timestamp created_at
+    }
+    COURSE_POST {
+        uuid id PK
+        uuid course_id FK
+        uuid group_id FK
+        uuid author_id FK
+        string title
+        text body
+        string type
+        timestamp due_date
+        timestamp created_at
+    }
+    ASSIGNMENT_SUBMISSION {
+        uuid id PK
+        uuid course_post_id FK
+        uuid student_id FK
+        text text_content
+        string file_url
+        decimal score
+        string status
+        text feedback
+        timestamp submitted_at
+    }
+    ATTENDANCE {
+        uuid id PK
+        uuid course_id FK
+        uuid student_id FK
+        uuid marked_by FK
+        date date
+        string status
+        timestamp created_at
+    }
+    COURSE_GRADE {
+        uuid id PK
+        uuid course_id FK
+        uuid student_id FK
+        decimal quiz
+        decimal exercise
+        decimal lab
+        decimal midterm
+        decimal project
+        decimal final_score
+        timestamp updated_at
+    }
+    COURSE_SCHEDULE {
+        uuid id PK
+        uuid course_id FK
+        string day_of_week
+        string start_time
+        string end_time
+        string room
+    }
+
+    USER ||--o{ COURSE : "creates"
+    USER ||--o{ COURSE_GROUP : "leads"
+    USER ||--o{ GROUP_MEMBER : "enrolled"
+    COURSE ||--o{ COURSE_GROUP : "sectioned into"
+    COURSE_GROUP ||--o{ GROUP_MEMBER : "contains"
+    COURSE ||--o{ COURSE_POST : "publishes"
+    COURSE_POST ||--o{ ASSIGNMENT_SUBMISSION : "receives"
+    USER ||--o{ ASSIGNMENT_SUBMISSION : "submits"
+    COURSE ||--o{ ATTENDANCE : "tracks"
+    USER ||--o{ ATTENDANCE : "recorded for"
+    COURSE ||--o{ COURSE_GRADE : "grades"
+    USER ||--o{ COURSE_GRADE : "earns"
+    COURSE ||--o{ COURSE_SCHEDULE : "scheduled in"

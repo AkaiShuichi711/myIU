@@ -164,9 +164,9 @@ const PORTAL = [
     fns: ["SessionService.createSession","SessionService.getSessions","SessionService.revokeSession","SessionService.revokeOtherSessions","SessionService.updateLastActive","SessionService.updatePreciseLocation (@Async @Transactional)","GeoIpService.lookupAndEnrich (@Async @Transactional)","GeoIpService.reverseGeocode (Nominatim, parses display_name positionally)","SessionController.getSessions","SessionController.revokeSession","SessionController.revokeOtherSessions","SessionController.heartbeat","SessionController.reportLocation (PUT /current/location, opt-in GPS)","useGetAccountSessions","useRevokeSession","useRevokeOtherSessions","requestAndReportGeoLocation (frontend, fire-and-forget after login)"]
   },
   {
-    feature: "WebSocket Notifications",
+    feature: "Notifications",
     vars: [],
-    fns: ["WebSocketAuthInterceptor.preSend","NotificationService.create","NotificationService.getForUser","NotificationService.getUnreadCount","NotificationService.markAllRead","NotificationController.get","NotificationController.unreadCount","NotificationController.markAllRead","useGetNotifications","useMarkNotificationRead","useMarkAllNotificationsRead"]
+    fns: ["NotificationService.getForUser","NotificationService.getUnreadCount","NotificationService.markAllRead","NotificationController.get","NotificationController.unreadCount","NotificationController.markAllRead","useGetNotifications","useMarkNotificationRead (marks all)","useMarkAllNotificationsRead"]
   },
   {
     feature: "Rate Limiting (Bucket4j)",
@@ -231,29 +231,14 @@ const PORTAL = [
   {
     feature: "User Profile & Search",
     vars: ["UPLOAD_DIR","APP_BASE_URL"],
-    fns: ["UserService.getById","UserService.getByUsername","UserService.update","UserService.search","UserService.searchByRole","UserController.getById","UserController.getByUsername","UserController.update","UserController.search","UserController.uploadAvatar","useGetUserById","useUpdateUser","useSearchUsers","useUpdateUserPrivacy"]
-  },
-  {
-    feature: "Social Feed (Posts, Likes, Saves)",
-    vars: ["UPLOAD_DIR","APP_BASE_URL"],
-    fns: ["PostService.create","PostService.getAll","PostService.getByUser","PostService.getById","PostService.update","PostService.delete","PostService.toggleLike","PostService.savePost","PostService.unsavePost","PostService.getSavedPosts","PostController.create","PostController.getAll","PostController.getById","PostController.update","PostController.delete","PostController.like","PostController.save","PostController.unsave","PostController.getSaved","PostController.uploadImage","useCreatePost","useGetRecentPosts","useGetInfinitePosts","useUpdatePost","useDeletePost","useLikePost","useSavePost","useDeleteSavedPost","useGetSavedPosts","useSearchPosts"]
-  },
-  {
-    feature: "Comments",
-    vars: [],
-    fns: ["CommentService.add","CommentService.getByPost","CommentService.delete","CommentController.add","CommentController.getByPost","CommentController.delete","useGetPostComments","useCreateComment","useDeleteComment","useGetUserComments"]
-  },
-  {
-    feature: "User Blocking",
-    vars: [],
-    fns: ["BlockController.block","BlockController.unblock","BlockController.getBlocked","useGetBlockedUsers","useBlockUser","useUnblockUser"]
+    fns: ["UserService.getById","UserService.getByUsername","UserService.update","UserService.search","UserService.searchByRole","UserController.getById","UserController.getByUsername","UserController.update","UserController.search","UserController.uploadAvatar","useGetUserById","useUpdateUser"]
   }
 ];
 
 const ADMIN = [
   {
     feature: "Admin Auth",
-    vars: ["JWT_SECRET","JWT_EXPIRATION_MS (default 86400000ms)","ADMIN_FRONTEND_URL","ADMIN_DEFAULT_EMAIL (admin@iu.edu.vn)","ADMIN_DEFAULT_PASSWORD (Admin@123)"],
+    vars: ["JWT_SECRET","JWT_EXPIRATION_MS (default 86400000ms)","ADMIN_FRONTEND_URL","ADMIN_DEFAULT_EMAIL (required in dev/prod)","ADMIN_DEFAULT_PASSWORD (required in dev/prod)"],
     fns: ["AuthController.login","AuthController.logout","AuthService.login","JwtService.generate","JwtService.extractEmail","JwtService.isValid","JwtAuthFilter.doFilterInternal","AdminUserDetailsService.loadUserByUsername","JwtBlacklistService.revoke","JwtBlacklistService.isRevoked"]
   },
   {
@@ -285,16 +270,6 @@ const ADMIN = [
     feature: "Grades",
     vars: ["DB_URL"],
     fns: ["GradeController.list","GradeController.upsert","GradeController.update","GradeController.delete","GradeService.list","GradeService.upsert","GradeService.update","GradeService.delete","GradeService.applyFields","useGetGrades","useUpsertGrade","useDeleteGrade"]
-  },
-  {
-    feature: "Posts Moderation",
-    vars: ["DB_URL"],
-    fns: ["PostController.list","PostController.delete","PostService.list","PostService.delete","PostService.getRecent","useGetPosts","useDeletePost"]
-  },
-  {
-    feature: "Comments Moderation",
-    vars: ["DB_URL"],
-    fns: ["CommentController.list","CommentController.delete","CommentService.list","CommentService.delete","useGetComments","useDeleteComment"]
   },
   {
     feature: "Enrollments",

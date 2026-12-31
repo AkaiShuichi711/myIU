@@ -162,7 +162,7 @@ tr:last-child td{border-bottom:none;}
 
   <div class="section" id="ch1-3">
     <h3>1.3 Phạm vi và giới hạn</h3>
-    <p>Hệ thống tập trung vào các nghiệp vụ học thuật cốt lõi: quản lý khóa học và nhóm học, thời khóa biểu, tường thông báo xã hội (<em>social feed</em>), nộp bài tập, điểm danh và bảng điểm. Đề tài không bao gồm tích hợp với hệ thống tài chính học phí, module kiểm tra trực tuyến với phòng thi ảo, hay tích hợp video conference. Hệ thống được triển khai và kiểm nghiệm trong môi trường phát triển cục bộ (<em>local development</em>) với dữ liệu mẫu được seed thông qua Flyway migration.</p>
+    <p>Hệ thống tập trung vào các nghiệp vụ học thuật cốt lõi: quản lý khóa học và nhóm học, thời khóa biểu, nộp bài tập, điểm danh và bảng điểm. Đề tài không bao gồm tích hợp với hệ thống tài chính học phí, module kiểm tra trực tuyến với phòng thi ảo, hay tích hợp video conference. Hệ thống được triển khai và kiểm nghiệm trong môi trường phát triển cục bộ (<em>local development</em>) với dữ liệu mẫu được seed thông qua Flyway migration.</p>
   </div>
 </section>
 
@@ -196,12 +196,12 @@ tr:last-child td{border-bottom:none;}
   <div class="section" id="ch2-2">
     <h3>2.2 Xác thực liên kết: OAuth 2.0 và OpenID Connect</h3>
     <p>OAuth 2.0 (RFC 6749) là framework ủy quyền cho phép ứng dụng bên thứ ba truy cập tài nguyên của người dùng mà không cần biết mật khẩu. OpenID Connect (OIDC) là lớp xác thực danh tính được xây dựng trên nền OAuth 2.0, cung cấp <em>ID Token</em> dạng JWT chứa thông tin nhận dạng người dùng (Sakimura et al., 2014).</p>
-    <p>Trong ngữ cảnh Microsoft Azure Active Directory, luồng OAuth 2.0 Authorization Code Flow with PKCE được sử dụng cho ứng dụng web. Sau khi người dùng xác thực thành công với Azure AD, ứng dụng nhận được Access Token và ID Token. Hệ thống myIU sử dụng thông tin trong ID Token (email, tên, tenant ID) để tra cứu hoặc tạo mới tài khoản người dùng trong cơ sở dữ liệu nội bộ, sau đó phát hành JWT riêng cho mọi trao đổi tiếp theo — tách biệt hoàn toàn phạm vi xác thực của Microsoft với phạm vi ủy quyền của ứng dụng.</p>
+    <p>Portal backend sử dụng OAuth 2.0/OpenID Connect với Microsoft Azure Active Directory. Sau khi xác thực, backend đối chiếu email với tài khoản đã được quản trị viên tạo trước và đang hoạt động, tạo phiên đăng nhập rồi phát hành JWT riêng cho Portal.</p>
   </div>
 
   <div class="section" id="ch2-3">
     <h3>2.3 Khoảng trống nghiên cứu</h3>
-    <p>Qua phân tích các giải pháp hiện có, nhóm xác định ba khoảng trống chính: (1) thiếu nền tảng tùy biến cao tích hợp Native SSO với Microsoft cho bối cảnh đại học Việt Nam; (2) không có giải pháp mã nguồn mở nào kết hợp thời khóa biểu, điểm danh, bài tập và mạng xã hội học thuật trong một hệ thống thống nhất; (3) cơ chế quản trị song song (<em>dual-backend</em>) tách biệt giữa giao diện sinh viên và giao diện quản trị viên ít được nghiên cứu trong bối cảnh Spring Boot.</p>
+    <p>Qua phân tích các giải pháp hiện có, nhóm tập trung vào tích hợp SSO Microsoft, các nghiệp vụ học tập trong một hệ thống và cơ chế quản trị song song (<em>dual-backend</em>) tách biệt giao diện sinh viên với giao diện quản trị viên.</p>
   </div>
 </section>
 
@@ -468,12 +468,12 @@ if (sessionId != null) {
 
   <div class="section" id="ch3-4">
     <h3>3.4 Chiến lược migration với Flyway</h3>
-    <p>Flyway được cấu hình với hai thư mục nguồn: <code>db/migration</code> (schema) và <code>db/seed</code> (dữ liệu mẫu). Các migration schema luôn chạy ở mọi môi trường; các migration seed (V7, V10) chỉ chạy ở môi trường <code>local</code> và <code>dev</code> thông qua Spring profile-specific Flyway configuration (<code>spring.flyway.locations: classpath:db/migration,classpath:db/seed</code>). Cách tiếp cận này đảm bảo môi trường production không bao giờ nhận dữ liệu test. Tại thời điểm viết, schema đã lên tới <strong>V12</strong>.</p>
+    <p>Flyway được cấu hình với hai thư mục nguồn: <code>db/migration</code> (schema) và <code>db/seed</code> (dữ liệu mẫu). Các migration schema luôn chạy ở mọi môi trường; seed migrations V7 và V10 chỉ chạy ở môi trường <code>local</code> và <code>dev</code> thông qua Spring profile-specific Flyway configuration (<code>spring.flyway.locations: classpath:db/migration,classpath:db/seed</code>). Cách tiếp cận này đảm bảo môi trường production không nhận dữ liệu demo. Tại thời điểm viết, schema đã lên tới <strong>V12</strong>.</p>
 
     <div class="table-wrap">
       <table>
         <tr><th>Migration</th><th>Mô tả</th><th>Môi trường</th></tr>
-        <tr><td><code>V1__initial_schema.sql</code></td><td>Toàn bộ schema gốc — users, posts, courses, course_groups, group_members, course_posts, form_templates, form_submissions, course_grades, stored_files</td><td>Tất cả</td></tr>
+        <tr><td><code>V1__initial_schema.sql</code></td><td>Schema gốc; giữ nguyên cả các bảng lịch sử để bảo toàn migration.</td><td>Tất cả</td></tr>
         <tr><td><code>V2__admin_users.sql</code></td><td>Bảng admin_users (email/password, dùng chung với myIU-admin)</td><td>Tất cả</td></tr>
         <tr><td><code>V3__user_provisioning.sql</code></td><td>ALTER users: thêm is_active, ms_tenant_id, provisioned_by, provisioned_at</td><td>Tất cả</td></tr>
         <tr><td><code>V4__support_tickets.sql</code></td><td>Bảng support_tickets</td><td>Tất cả</td></tr>
@@ -701,7 +701,7 @@ function timeToPx(time: string): number {
 &gt;</pre>
     </div>
 
-    <p>Module <code>AuthContext.tsx</code> quản lý vòng đời xác thực: lưu JWT vào <code>localStorage</code>, inject token vào mọi request qua Axios interceptor, và xử lý luồng đăng xuất Microsoft SSO — redirect đến endpoint Azure AD logout (<code>https://login.microsoftonline.com/{tenant}/oauth2/v2.0/logout</code>) để thu hồi session cả phía Microsoft.</p>
+    <p>Module <code>AuthContext.tsx</code> quản lý vòng đời xác thực và lưu JWT vào <code>localStorage</code>. API client dùng Fetch để gắn token vào request; khi đăng xuất Microsoft SSO, ứng dụng chuyển trình duyệt đến endpoint Azure AD logout (<code>https://login.microsoftonline.com/{tenant}/oauth2/v2.0/logout</code>).</p>
   </div>
 
   <div class="section" id="ch4-5">

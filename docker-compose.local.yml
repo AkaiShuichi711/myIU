@@ -1,13 +1,5 @@
-# ─────────────────────────────────────────────────────────────────
-#  LOCAL environment — chỉ chạy PostgreSQL trong Docker
-#  Các backend/frontend chạy trực tiếp trên máy (hot-reload)
-#
-#  Usage:
-#    Windows (Git Bash): docker compose -f docker-compose.local.yml up -d
-#    macOS/Linux:        docker compose -f docker-compose.local.yml up -d
-#
-#  DB: myiu_local (safe to drop anytime — không ảnh hưởng dev/prod)
-# ─────────────────────────────────────────────────────────────────
+# Local, disposable full-stack environment.
+# Production/cloud services and credentials are never used here.
 services:
   postgres:
     image: postgres:16-alpine
@@ -27,6 +19,102 @@ services:
       retries: 5
     restart: unless-stopped
 
+  portal-backend:
+    build:
+      context: ./backend
+    container_name: myiu-portal-backend-local
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true
+      DB_URL: jdbc:postgresql://postgres:5432/myiu_local
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: local-dev-portal-secret-key-must-be-at-least-256-bits
+      APP_BASE_URL: http://localhost:8080
+      FRONTEND_URL: http://localhost:5173
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:3000
+      STORAGE_PROVIDER: local
+      UPLOAD_DIR: /app/uploads
+      AZURE_CLIENT_ID: ${AZURE_CLIENT_ID:?Loaded from backend/.env by scripts/dev.ps1}
+      AZURE_CLIENT_SECRET: ${AZURE_CLIENT_SECRET:?Loaded from backend/.env by scripts/dev.ps1}
+      AZURE_TENANT_ID: ${AZURE_TENANT_ID:?Loaded from backend/.env by scripts/dev.ps1}
+    ports:
+      - "8080:8080"
+    volumes:
+      - portal-local-uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q 'UP'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  portal-frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8080
+        VITE_AD_TENANT_ID: ${VITE_AD_TENANT_ID:?Loaded from frontend/.env by scripts/dev.ps1}
+    container_name: myiu-portal-frontend-local
+    ports:
+      - "5173:80"
+    depends_on:
+      portal-backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  admin-backend:
+    build:
+      context: ../myIU-admin/backend
+    container_name: myiu-admin-backend-local
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://postgres:5432/myiu_local
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: local-dev-admin-secret-key-must-be-at-least-256-bits
+      ADMIN_FRONTEND_URL: http://localhost:3000
+      APP_BASE_URL: http://localhost:8080
+      STORAGE_PROVIDER: local
+      UPLOAD_DIR: /app/uploads
+      ADMIN_DEFAULT_EMAIL: admin@iu.edu.vn
+      ADMIN_DEFAULT_PASSWORD: Admin@123
+      ADMIN_DEFAULT_NAME: Local Administrator
+    ports:
+      - "8081:8081"
+    volumes:
+      - portal-local-uploads:/app/uploads
+    depends_on:
+      portal-backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q 'UP'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  admin-frontend:
+    build:
+      context: ../myIU-admin/frontend
+      args:
+        VITE_API_URL: http://localhost:8081
+        VITE_APP_NAME: myIU Admin
+    container_name: myiu-admin-frontend-local
+    ports:
+      - "3000:80"
+    depends_on:
+      admin-backend:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   postgres-local-data:
     name: myiu-postgres-local
+  portal-local-uploads:
+    name: myiu-portal-local-uploads

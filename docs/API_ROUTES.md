@@ -24,7 +24,6 @@ Spring response bodies that contain a single resource or list normally use:
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/users` | List users |
 | GET | `/api/users/{id}` | Get a user |
 | GET | `/api/users/by-username/{username}` | Get a user by username |
 | GET | `/api/users/search?q={term}` | Search users |
@@ -89,27 +88,6 @@ Submission statuses: `SUBMITTED`, `LATE`, `GRADED`.
 | GET | `/api/grades?courseId=&studentId=` | Query grades |
 | POST | `/api/grades` | Create or update a grade (`lecturer`) |
 
-## Social posts
-
-| Method | Path | Description |
-|---|---|---|
-| POST | `/api/posts` | Create a post |
-| GET | `/api/posts` | Feed posts |
-| GET | `/api/posts/{id}` | Post detail |
-| GET | `/api/posts/user/{userId}` | Posts by a user |
-| PUT | `/api/posts/{id}` | Update a post |
-| DELETE | `/api/posts/{id}` | Delete a post |
-| POST | `/api/posts/{id}/like` | Toggle like |
-| POST | `/api/posts/{id}/save` | Toggle save |
-| DELETE | `/api/posts/{id}/save` | Remove save |
-| GET | `/api/posts/saved` | Saved posts |
-| POST | `/api/posts/upload-image` | Upload post media |
-| POST | `/api/comments/post/{postId}` | Create a comment |
-| GET | `/api/comments/post/{postId}` | Comments for a post |
-| DELETE | `/api/comments/{id}` | Delete a comment |
-There is no portal endpoint for creating notifications from like/comment/mention actions.
-Notification records are created and pushed by backend services where implemented.
-
 ## Notifications
 
 | Method | Path | Description |
@@ -157,12 +135,6 @@ Notification records are created and pushed by backend services where implemente
 | DELETE | `/api/sessions/others` | Revoke all other sessions |
 | PUT | `/api/sessions/heartbeat` | Update session activity |
 | PUT | `/api/sessions/current/location` | Submit opt-in browser coordinates |
-
-## WebSocket
-
-- Endpoint: `ws://localhost:8080/ws` with SockJS fallback.
-- STOMP subscribe destination: `/topic/notifications/{userId}`.
-- JWT is validated during STOMP CONNECT.
 
 ## Observability and API docs
 

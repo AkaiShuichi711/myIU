@@ -1,0 +1,12 @@
+flowchart TD
+    S(["Start"]) --> A["Open Portal"]
+    A --> B["Select Microsoft sign-in"]
+    B --> C["Portal backend redirects to Microsoft"]
+    C --> D["Microsoft authenticates user"]
+    D --> E["OAuth callback to Portal backend"]
+    E --> F{"Email exists and account is active?"}
+    F -->|"No"| G["Return to sign-in with error"]
+    F -->|"Yes"| H["Create login session and issue Portal JWT"]
+    H --> I["Redirect to frontend callback"]
+    I --> J["Store JWT and load profile"]
+    J --> K(["Home"])

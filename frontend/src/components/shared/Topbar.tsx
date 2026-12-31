@@ -1,7 +1,7 @@
 ﻿import { useState, useRef, useEffect } from 'react';
 import { LogOut, ChevronDown } from 'lucide-react';
 import Flag from 'react-world-flags';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import NotificationBell from './NotificationBell';
 import { LANGUAGES, getSavedLang, changeLanguage } from '@/lib/googleTranslate';
 import { logout } from '@/lib/appwrite/api';

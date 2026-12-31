@@ -2,7 +2,7 @@
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import {
   useGetNotifications,
   useMarkNotificationRead,
@@ -29,7 +29,7 @@ const Notifications = () => {
   const unreadCount = allNotifs.filter((n) => !n.read).length;
 
   const handleClick = (n: IAppNotification) => {
-    if (!n.read) markRead({ notifId: n.$id, userId: user.id });
+    if (!n.read) markRead({ userId: user.id });
   };
 
   return (

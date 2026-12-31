@@ -1,7 +1,7 @@
 ﻿import { Link } from 'react-router-dom';
 import { BookOpen, Bell, FileText, GraduationCap, Star, Loader2, ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import {
   useGetCoursesByStudent,
   useGetCoursesByLecturer,

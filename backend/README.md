@@ -100,7 +100,17 @@ Seed data được kích hoạt bằng profile `local` hoặc `dev`:
 SPRING_PROFILES_ACTIVE=local mvn spring-boot:run
 ```
 
-> **`out-of-order: true` trong dev profile** — `application-dev.yml` bật `spring.flyway.out-of-order: true` để cho phép re-apply seed migrations (V7, V10) sau khi xóa thủ công `flyway_schema_history`. **Không bật flag này trên prod.**
+> **`out-of-order: true` trong dev profile** — `application-dev.yml` bật `spring.flyway.out-of-order: true` để cho phép chạy seed migration phiên bản thấp hơn schema migration đã có. Không xóa/chỉnh `flyway_schema_history` để chạy lại seed; tạo migration seed mới nếu cần thêm dữ liệu. **Không bật flag này trên prod.**
+
+### Schema change and hosted deploy procedure
+
+1. Add a new, forward-only versioned SQL file under `src/main/resources/db/migration/`, starting at the next schema version (currently V13). Never edit a migration already applied to a shared database.
+2. Start Portal against a disposable/local PostgreSQL database with `SPRING_PROFILES_ACTIVE=local`; verify Flyway succeeds and Hibernate schema validation passes.
+3. For destructive changes, take and verify a backup first. Prefer expand/backfill/contract across separate releases.
+4. Commit the Portal change and merge it to `main` after reviewing GitHub Actions. Render deploys on the production-branch commit; Flyway applies the new migration on startup.
+5. Admin uses the same database but never runs migrations. Deploy schema-dependent Admin code only after the Portal migration is healthy.
+
+The production profile scans `db/migration`, not `db/seed`. Do not put demo/test records in a production migration. See [DEPLOYMENT.md](../../docs/DEPLOYMENT.md) for the complete two-application release and database workflow.
 
 ---
 
@@ -133,18 +143,6 @@ returned when the SSO email has no matching row in `users`.
 | GET | `/api/users/by-username/{username}` | Bearer |
 | GET | `/api/users/search?q=&role=` | Bearer — `role` optional; `role=lecturer` restricts results to lecturers |
 | POST | `/api/users/{id}/avatar` | Bearer |
-
-### Posts
-| Method | Path |
-|--------|------|
-| POST | `/api/posts` |
-| GET | `/api/posts?page=0&size=10` |
-| GET | `/api/posts/{id}` |
-| PUT | `/api/posts/{id}` |
-| DELETE | `/api/posts/{id}` |
-| POST | `/api/posts/{id}/like` |
-| POST | `/api/posts/{id}/save` |
-| GET | `/api/posts/saved` |
 
 ### Courses & Academic
 | Method | Path | Mô tả |
@@ -185,13 +183,11 @@ returned when the SSO email has no matching row in `users`.
 | POST | `/api/storage/upload` |
 | GET | `/api/storage/files/{filename}` (Public) |
 
-### Notifications & Social
+### Notifications
 | Method | Path |
 |--------|------|
 | GET | `/api/notifications` |
-| PATCH | `/api/notifications/{id}/read` |
-| GET/POST | `/api/comments` |
-| POST | `/api/blocks` |
+| POST | `/api/notifications/mark-all-read` |
 
 ---
 
@@ -201,7 +197,7 @@ returned when the SSO email has no matching row in `users`.
 - **Token**: JWT (HMAC-SHA256), 24h expiry, blacklist in-memory khi logout
 - **Session revocation**: Bảng `login_sessions` với cột `is_revoked`
 - **OAuth2**: Microsoft Azure AD (Authorization Code Flow), cookie-based state
-- **Email normalization**: Microsoft có thể trả về email dạng HOA (`ITITIU21354@...`). `OAuth2SuccessHandler` và `UserDetailsServiceImpl` đều gọi `.toLowerCase()` trước khi lookup. **Không xóa bước này.**
+- **Email lookup**: Microsoft có thể trả về email với chữ hoa/thường khác nhau. `OAuth2SuccessHandler` và `UserDetailsServiceImpl` dùng `findByEmailIgnoreCase` để tìm tài khoản.
 - **CORS**: Configured via `app.cors.allowed-origins`
 - **Client IP trust**: `IpUtils.extractIp()` chỉ tin `X-Forwarded-For`/`X-Real-IP` khi peer TCP trực tiếp (`getRemoteAddr()`, client không giả được) là địa chỉ private/loopback — tức request thật sự đi qua reverse proxy của chính mình. Nếu không, dùng đúng `getRemoteAddr()`, bỏ qua header. Bảo vệ rate-limit login (5/phút/IP) khỏi bị bypass bằng cách giả `X-Forwarded-For` mỗi request.
 

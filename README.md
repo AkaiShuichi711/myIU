@@ -22,6 +22,49 @@ myIU/ (this repo)                myIU-admin/ (separate repo)
 
 ---
 
+## Start the complete local stack
+
+Docker Desktop must be running. From this repository:
+
+```powershell
+.\scripts\dev.ps1
+```
+
+The command builds and starts PostgreSQL, Portal backend/frontend, and Admin backend/frontend:
+
+| Application | Local URL |
+|---|---|
+| Portal | http://localhost:5173 |
+| Portal API | http://localhost:8080 |
+| Admin | http://localhost:3000 |
+| Admin API | http://localhost:8081 |
+| PostgreSQL | localhost:5432, database `myiu_local` |
+
+Useful actions:
+
+```powershell
+.\scripts\dev.ps1 -Action status
+.\scripts\dev.ps1 -Action logs
+.\scripts\dev.ps1 -Action down
+.\scripts\dev.ps1 -Action reset
+```
+
+`reset` removes only the disposable local database and upload volume. It does not contact Neon, Render, or Cloudflare. Portal Flyway migrations and local/dev seed migrations run automatically.
+The script reads only the required Microsoft Entra settings from the existing
+`backend/.env` and `frontend/.env` files; it never creates or edits either file.
+For Microsoft sign-in, the Entra app registration must include the backend callback
+`http://localhost:8080/login/oauth2/code/microsoft` as a **Web** redirect URI.
+
+Before pushing a release, run the smallest applicable quality gate:
+
+```powershell
+.\scripts\release.ps1 -Target portal
+.\scripts\release.ps1 -Target admin
+.\scripts\release.ps1 -Target both
+```
+
+The gate builds and tests the selected applications but does not push or merge. Add `-Push` only after the user has committed the intended changes; production release remains GitHub/Cloudflare/Render managed.
+
 ## Environments & Databases
 
 Three isolated environments, each with its own PostgreSQL database:
@@ -45,8 +88,8 @@ On local dev this is set automatically by the `.env` file (loaded by `spring-dot
 | Backend | Java 21 (Eclipse Temurin LTS), Spring Boot 3.4.1 |
 | Auth | Azure AD OAuth2 + JWT (jjwt 0.12.5) — `sessionId` embedded in JWT claim |
 | Session security | JWT revocation via per-request DB check (`existsByIdAndRevokedFalse`) |
-| Database | PostgreSQL 16, Flyway V1–V12 migrations (+ V7/V10 seed data) |
-| Real-time | WebSocket / STOMP over SockJS — notifications push |
+| Database | PostgreSQL 16, Flyway schema V1–V12 (+ local/dev V7/V10 seed migrations) |
+| Notifications | Admin broadcasts stored in PostgreSQL; Portal refreshes via REST |
 | Email | JavaMailSender (optional) — async HTML email on form approve/reject |
 | Rate limiting | Bucket4j token-bucket — 5/min login, 60/min search, 10/hr upload |
 | Caching | Caffeine W-TinyLFU — rate limit buckets + L1 cache |
@@ -70,8 +113,8 @@ On local dev this is set automatically by the `.env` file (loaded by `spring-dot
 | Attendance tracking | ✅ Done | Lecturer mark P/L/A/E per session, student history view |
 | Grades | ✅ Done | Per-course grade sheet, student self-view |
 | Timetable | ✅ Done | Weekly calendar view (student/lecturer). Lecturer manages schedules from **CourseDetail → Lịch học tab** |
-| Forms & approval workflow | ✅ Done | Template-based, email notifications on approve/reject |
-| Real-time notifications | ✅ Done | WebSocket STOMP push |
+| Forms & approval workflow | ✅ Done | Template-based; Portal review can attempt email when SMTP is configured |
+| Notifications | ✅ Done | Admin broadcasts; Portal refreshes active queries periodically |
 | Support tickets | ✅ Done | Submit, track, admin respond |
 | Admin panel | ✅ Done | User management, support ticket management |
 | Session management | ✅ Done | Meta-style active sessions + remote revoke; opt-in browser-GPS location down to province/district/ward, falls back to IP city/country |
@@ -92,8 +135,7 @@ myIU/
 │   │   │   ├── AsyncConfig.java          # geoIpExecutor (GeoIP + reverse geocoding), emailExecutor
 │   │   │   ├── CacheConfig.java          # Caffeine W-TinyLFU
 │   │   │   ├── RateLimitFilter.java      # Token-bucket O(1) rate limiting (Bucket4j)
-│   │   │   ├── SecurityConfig.java       # CORS, filter chain, OAuth2, JWT, WebSocket
-│   │   │   ├── WebSocketConfig.java      # STOMP broker + SockJS endpoint
+│   │   │   ├── SecurityConfig.java       # CORS, filter chain, OAuth2, JWT
 │   │   │   ├── StorageConfig.java
 │   │   │   └── GlobalExceptionHandler.java
 │   │   ├── controller/                   # 19 REST controllers
@@ -108,9 +150,6 @@ myIU/
 │   │   │   ├── FormController.java       # Templates CRUD + submission approval + email trigger
 │   │   │   ├── TimetableController.java  # Course schedule management
 │   │   │   ├── NotificationController.java
-│   │   │   ├── PostController.java
-│   │   │   ├── CommentController.java
-│   │   │   ├── BlockController.java
 │   │   │   ├── GroupMemberController.java
 │   │   │   ├── StorageController.java
 │   │   │   ├── SupportController.java
@@ -129,7 +168,6 @@ myIU/
 │   │   │   ├── JwtAuthenticationFilter.java
 │   │   │   ├── JwtService.java
 │   │   │   ├── OAuth2SuccessHandler.java
-│   │   │   └── WebSocketAuthInterceptor.java  # JWT auth for STOMP connections
 │   │   ├── service/
 │   │   │   ├── EmailService.java         # @Async HTML email — approved/rejected notifications
 │   │   │   ├── TimetableService.java     # Course schedule logic
@@ -174,7 +212,6 @@ myIU/
 │   │   ├── components/shared/            # Topbar, LeftSidebar, NotificationBell
 │   │   ├── constants/                    # FORM_STATUS, FILE_TYPE_META, FORM_CATEGORIES
 │   │   ├── hooks/
-│   │   │   ├── useNotificationSocket.ts  # WebSocket STOMP hook
 │   │   │   ├── useDebounce.ts
 │   │   │   └── geoLocation.ts            # requestAndReportGeoLocation() — asks browser location
 │   │   │                                 #   permission once after login, reports to backend if granted
@@ -250,7 +287,7 @@ $env:SPRING_PROFILES_ACTIVE = "local"
 .\mvnw.cmd spring-boot:run
 ```
 
-Flyway runs V1–V12 migrations (+ V7/V10 seed data on local/dev) automatically on first start.
+Portal Flyway schema migrations run on first start. Local/dev additionally load the V7/V10 seed migrations; production does not include the seed location.
 
 ### 4. Start portal frontend
 
@@ -266,8 +303,9 @@ The admin panel is the **separate `myIU-admin` repo** (not part of this one) —
 directory (`../myIU-admin`), point its `backend/.env` at the same PostgreSQL database as this portal
 (`ddl-auto: none` — it never runs migrations), then `make admin` / `make fe-admin` from here, or run
 it directly inside that repo. First admin account is seeded automatically on first boot from
-`ADMIN_DEFAULT_EMAIL` / `ADMIN_DEFAULT_PASSWORD` in its `.env` (defaults: `admin@iu.edu.vn` /
-`Admin@123` — change before any shared/deployed use). Log in at `http://localhost:3000`.
+`ADMIN_DEFAULT_EMAIL` / `ADMIN_DEFAULT_PASSWORD` in its `.env` or active profile. Local-only defaults
+are scoped to `application-local.yml`; dev and production require explicit credentials when creating the first admin.
+The initial values are only applied when the admin table is empty. Log in at `http://localhost:3000`.
 
 ### All commands at a glance
 
@@ -334,14 +372,11 @@ Copy `backend/.env.example` → `backend/.env` and fill in your values.
 
 ---
 
-## Real-time notifications (WebSocket)
+## Notifications
 
 ```
-Frontend useNotificationSocket hook
-  └── SockJS → /ws (HTTP upgrade)
-        └── WebSocketAuthInterceptor — validate JWT from STOMP CONNECT header
-              └── STOMP broker → /topic/notifications/{userId}
-                    └── NotificationService.push() → sends to topic
+Admin broadcast → database notifications
+Portal → GET /api/notifications → periodic refresh (5 minutes while active)
 ```
 
 ---
@@ -386,7 +421,7 @@ Returns `429 Too Many Requests` with `Retry-After` header.
 
 ## Notes
 
-- Portal backend owns the schema — Flyway V1–V12 migrations (+ V7/V10 seed data on local/dev) run on startup.
+- Portal backend owns the schema — Flyway V1–V12 migrations run on startup; local/dev additionally load V7/V10 seed migrations.
 - Admin backend uses `ddl-auto: none` — reads from portal's schema, never writes DDL.
 - OAuth2 state is stored in a short-lived **cookie** (not HTTP session) — backend is fully stateless.
 - Swagger UI is available on local/dev but **disabled on production**.
@@ -411,7 +446,7 @@ Returns `429 Too Many Requests` with `Retry-After` header.
 Critical notes accumulated during development — read this before touching the codebase.
 
 ### 1. Microsoft OAuth2 email case normalization
-Microsoft Azure AD returns the user's email in **ANY case** (e.g. `ITITIU21354@student.hcmiu.edu.vn`). PostgreSQL `findByEmail` is case-sensitive, so the lookup fails and the user hits the `not_provisioned` error page even though their account exists.
+Microsoft Azure AD may return an email with different casing (e.g. `Student@example.edu`). A case-sensitive lookup can fail and return `not_provisioned` even when the account exists.
 
 **Fix already applied** in two places — do not remove:
 - `OAuth2SuccessHandler.java` — `email = email.toLowerCase()` before `findByEmail()`
@@ -435,10 +470,8 @@ List<User> searchByNameOrEmailAndRole(@Param("q") String q, @Param("role") Strin
 
 Roles are stored **without** the `ROLE_` prefix (`student`, `lecturer`). `UserDetailsServiceImpl` adds the prefix when constructing `GrantedAuthority` for Spring Security. The `?role=` query param on `GET /api/users/search` accepts the raw value without prefix (e.g. `?role=lecturer`).
 
-### 4. Flyway `out-of-order: true` in dev profile
-`application-dev.yml` sets `spring.flyway.out-of-order: true`. This is intentional — the seed migrations (`db/seed/V7__seed_data.sql`, `db/seed/V10__seed_data_extended.sql`) sometimes need to be re-run after a manual `DELETE FROM flyway_schema_history` on the dev DB. Without this flag Flyway refuses to apply migrations whose version numbers are lower than the latest applied version.
-
-Do not set this flag on prod.
+### 4. Flyway seed and migration history
+`application-local.yml` and `application-dev.yml` include `db/seed`; the production profile includes only `db/migration`. Never delete or edit Flyway history to force a seed to rerun. Dev's `out-of-order: true` only permits pending lower-version seed migrations on databases whose schema is already newer; it is not set on prod.
 
 ### 5. Admin backend must be started separately
 The admin panel (`myIU-admin`, port 8081) is a **completely separate Spring Boot application**. It is NOT started by `make portal`. If the admin frontend throws a network error when creating users, the admin backend is probably not running.

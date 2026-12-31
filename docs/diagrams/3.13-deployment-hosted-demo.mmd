@@ -1,0 +1,34 @@
+graph TB
+    U["Students, lecturers, and administrators"]
+
+    subgraph Pages["Cloudflare Pages"]
+        P_FE["Portal frontend\nmyiu.pages.dev"]
+        A_FE["Admin frontend\nmyiu-admin.pages.dev"]
+    end
+
+    subgraph Render["Render — separate backend services"]
+        P_BE["Portal API\nmyiu-portal-api.onrender.com"]
+        A_BE["Admin API\nmyiu-admin-api.onrender.com"]
+    end
+
+    subgraph Neon["Neon — shared resources"]
+        DB[("PostgreSQL database")]
+        S3[("Private S3-compatible\nObject Storage bucket")]
+    end
+
+    ENTRA["Microsoft Entra ID"]
+
+    U --> P_FE
+    U --> A_FE
+    P_FE -->|"HTTPS API"| P_BE
+    A_FE -->|"HTTPS API"| A_BE
+    P_BE --> DB
+    A_BE --> DB
+    P_BE --> S3
+    A_BE --> S3
+    A_BE -->|"uploaded-file URL"| P_BE
+    ENTRA -->|"OAuth2/OIDC"| P_BE
+
+    style Pages fill:#161B22,stroke:#58A6FF,color:#E6EDF3
+    style Render fill:#161B22,stroke:#3FB950,color:#E6EDF3
+    style Neon fill:#161B22,stroke:#F0A83A,color:#E6EDF3

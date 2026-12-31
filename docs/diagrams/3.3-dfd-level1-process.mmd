@@ -1,0 +1,53 @@
+flowchart TD
+    SV(["Student"])
+    GV(["Lecturer"])
+    AD(["Admin"])
+    MS(["Microsoft AD"])
+
+    P1(["1.0\nAuth &\nSession Mgmt"])
+    P2(["2.0\nCourse &\nEnrollment"])
+    P3(["3.0\nLearning\nActivities"])
+    P5(["5.0\nNotification\nService"])
+    P6(["6.0\nUser\nManagement"])
+    P7(["7.0\nSupport &\nForms"])
+
+    D1[("D1\nUsers")]
+    D2[("D2\nCourses\n& Groups")]
+    D3[("D3\nSubmissions\n& Grades")]
+    D4[("D4\nNotifications")]
+    D5[("D5\nSessions")]
+    D7[("D7\nForms &\nTickets")]
+
+    SV & GV -->|"Credentials"| P1
+    P1 <-->|"OAuth2"| MS
+    P1 -->|"Read/Write"| D1
+    P1 -->|"Write"| D5
+
+    AD -->|"Admin JWT"| P6
+    P6 -->|"Create/Update"| D1
+
+    AD & GV -->|"Course data"| P2
+    P2 <-->|"Read/Write"| D2
+    D1 -->|"User refs"| P2
+
+    SV & GV -->|"Submissions\nGrades, Attendance"| P3
+    P3 <-->|"Read/Write"| D3
+    D2 -->|"Course refs"| P3
+    D1 -->|"User refs"| P3
+
+    AD -->|"Broadcast"| P5
+    P5 -->|"Write"| D4
+    SV & GV -->|"Read"| P5
+    D4 -->|"Notifications"| P5
+
+    SV -->|"Ticket, Form data"| P7
+    AD -->|"Review actions"| P7
+    P7 <-->|"Read/Write"| D7
+    D1 -->|"User refs"| P7
+
+    style P1 fill:#21262D,stroke:#58A6FF
+    style P2 fill:#21262D,stroke:#3FB950
+    style P3 fill:#21262D,stroke:#F78166
+    style P5 fill:#21262D,stroke:#F0A83A
+    style P6 fill:#21262D,stroke:#58A6FF
+    style P7 fill:#21262D,stroke:#8B949E

@@ -1,7 +1,7 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Loader2, CheckCheck } from 'lucide-react';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import {
   useGetNotifications,
   useMarkNotificationRead,
@@ -36,7 +36,7 @@ const NotificationBell = () => {
   }, [open]);
 
   const handleClickNotif = (n: IAppNotification) => {
-    if (!n.read) markRead({ notifId: n.$id, userId: user.id });
+    if (!n.read) markRead({ userId: user.id });
     setOpen(false);
   };
 

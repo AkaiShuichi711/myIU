@@ -1,32 +1,8 @@
 import { IContextType, Passer } from "@/types";
-import { createContext, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, setToken, clearToken, getToken, norm, setAuthProvider, getAuthProvider, clearAuthProvider } from "@/lib/api/client";
-
-export const INITIAL_USER = {
-  id: "",
-  name: "",
-  username: "",
-  email: "",
-  imageUrl: "",
-  bio: "",
-  roles: [] as string[],
-};
-
-const INITIAL_STATE = {
-  user: INITIAL_USER,
-  isLoading: false,
-  isAuthenticated: false,
-  setUser: () => {},
-  setIsAuthenticated: () => {},
-  checkAuthUser: async () => false as boolean,
-  signIn: async () => {},
-  signOut: async () => {},
-  getProfileData: async () => ({}),
-  getTenantData: async () => ({}),
-};
-
-const AuthContext = createContext<IContextType>(INITIAL_STATE);
+import { api, clearToken, getToken, getAuthProvider, clearAuthProvider } from "@/lib/api/client";
+import { AuthContext, INITIAL_USER } from "@/context/userContext";
 
 const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<Passer>(INITIAL_USER);
@@ -35,24 +11,23 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const navigate = useNavigate();
 
-  const checkAuthUser = async () => {
+  const checkAuthUser = useCallback(async () => {
     try {
       setIsLoading(true);
       if (!getToken()) {
         setIsAuthenticated(false);
         return false;
       }
-      const me = await api.get<any>('/api/auth/me');
+      const me = await api.get<Passer>('/api/auth/me');
       if (me?.id) {
-        const u = norm(me);
         setUser({
-          id: u.id,
-          name: u.name || '',
-          username: u.username || '',
-          email: u.email || '',
-          imageUrl: u.imageUrl || '',
-          bio: u.bio || '',
-          roles: Array.isArray(u.roles) ? u.roles : [],
+          id: me.id,
+          name: me.name || '',
+          username: me.username || '',
+          email: me.email || '',
+          imageUrl: me.imageUrl || '',
+          bio: me.bio || '',
+          roles: Array.isArray(me.roles) ? me.roles : [],
         });
         setIsAuthenticated(true);
         return true;
@@ -66,29 +41,11 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     checkAuthUser();
-  }, []);
-
-  const signIn = async (email: string, password: string) => {
-    const res = await api.post<any>('/api/auth/login', { email, password });
-    if (res?.token) {
-      setToken(res.token);
-      setAuthProvider('local');
-      setUser({
-        id: res.id,
-        name: res.name || '',
-        username: res.username || '',
-        email: res.email || '',
-        imageUrl: res.imageUrl || '',
-        bio: res.bio || '',
-        roles: Array.isArray(res.roles) ? res.roles : [],
-      });
-      setIsAuthenticated(true);
-    }
-  };
+  }, [checkAuthUser]);
 
   // VITE_AD_TENANT_ID must be set in .env.local — 'common' is the generic fallback endpoint
   const TENANT = import.meta.env.VITE_AD_TENANT_ID || 'common';
@@ -116,22 +73,10 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     isAuthenticated,
     setIsAuthenticated,
     checkAuthUser,
-    signIn: signIn as any,
     signOut,
-    // TODO: implement via MSAL — call msalInstance.acquireTokenSilent() then
-    //   GET https://graph.microsoft.com/v1.0/me
-    //   Expected shape: { displayName, userPrincipalName, jobTitle, mail }
-    getProfileData: async () => ({}),
-    // TODO: implement via MSAL — combine account idTokenClaims, Graph /me, and ARM
-    //   GET https://management.azure.com/tenants?api-version=2020-01-01
-    //   Expected shape: { tenantId, clientId, objectId, name, email, username,
-    //                     issuer, displayName, idTokenClaims, graphProfile, armTenant }
-    getTenantData: async () => ({}),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export default AuthProvider;
-
-export const useUserContext = () => useContext(AuthContext);

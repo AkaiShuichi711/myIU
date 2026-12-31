@@ -60,6 +60,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       const err = Object.assign(new Error(message), { status: res.status, body });
       throw err;
     }
+    if (body && typeof body === 'object' && body.success === true) {
+      return body.data ?? null;
+    }
     return body?.data ?? body;
   } catch (err) {
     if ((err as Error).name === 'AbortError') {
@@ -105,7 +108,16 @@ export const api = {
 };
 
 /** Normalize a Spring Boot entity to look like an Appwrite document. */
-export function norm(obj: any): any {
+type Normalizable = {
+  id?: string;
+  $id?: string;
+  createdAt?: string;
+  $createdAt?: string;
+  updatedAt?: string;
+  $updatedAt?: string;
+};
+
+export function norm<T extends Normalizable>(obj: T) {
   if (!obj) return obj;
   return {
     ...obj,
@@ -115,6 +127,6 @@ export function norm(obj: any): any {
   };
 }
 
-export function normList(list: any[]): any[] {
+export function normList<T extends Normalizable>(list: T[]) {
   return (list ?? []).map(norm);
 }

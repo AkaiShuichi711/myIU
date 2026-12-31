@@ -1,0 +1,47 @@
+graph TB
+    subgraph Clients["Client Layer"]
+        B1["Student / Lecturer\nWeb Browser"]
+        B2["Admin\nWeb Browser"]
+    end
+
+    subgraph PortalApp["myIU Portal"]
+        direction LR
+        FE1["Portal Frontend\nReact 18 · Vite\nPort :5173"]
+        BE1["Portal Backend\nSpring Boot 3.4\nPort :8080\n\nJWT · SSO\nRate Limit · Cache\nFlyway · Actuator"]
+    end
+
+    subgraph AdminApp["myIU Admin Panel"]
+        direction LR
+        FE2["Admin Frontend\nReact 18 · Vite\nPort :3000"]
+        BE2["Admin Backend\nSpring Boot 3.4\nPort :8081\n\nJWT · Bucket4j\nCaffeine Cache\nActuator"]
+    end
+
+    subgraph DataLayer["Data Layer"]
+        PG[("PostgreSQL 16\nmyiu_{env}\nFlyway migrations\nby Portal")]
+    end
+
+    subgraph External["External Services"]
+        MS["Microsoft Azure AD\nOAuth2 / OIDC"]
+        SMTP["SMTP Server\nEmail notifications"]
+        FS["File Storage\n/uploads volume"]
+        GEO["ip-api.com\nIP → city/country"]
+        NOM["Nominatim (OSM)\nGPS → ward/district/province\nopt-in only"]
+    end
+
+    B1 -->|"HTTPS"| FE1
+    B2 -->|"HTTPS"| FE2
+    FE1 -->|"REST /api/**"| BE1
+    FE2 -->|"REST /api/**"| BE2
+    BE1 -->|"JDBC"| PG
+    BE2 -->|"JDBC"| PG
+    BE1 -->|"OAuth2"| MS
+    BE1 -->|"JavaMail"| SMTP
+    BE1 -->|"MultipartFile"| FS
+    BE2 -->|"MultipartFile"| FS
+    BE1 -->|"HTTP async"| GEO
+    BE1 -->|"HTTP async, opt-in"| NOM
+
+    style PortalApp fill:#161B22,stroke:#58A6FF,color:#E6EDF3
+    style AdminApp fill:#161B22,stroke:#3FB950,color:#E6EDF3
+    style DataLayer fill:#161B22,stroke:#F0A83A,color:#E6EDF3
+    style External fill:#161B22,stroke:#8B949E,color:#E6EDF3

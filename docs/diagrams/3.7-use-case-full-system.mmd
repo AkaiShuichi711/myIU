@@ -1,0 +1,42 @@
+graph LR
+    SV((Student))
+    GV((Lecturer))
+    AD((Admin))
+    MS((Microsoft\nAzure AD))
+
+    subgraph Portal["Portal System — myIU (:8080)"]
+        direction TB
+        UC1["Sign in via Microsoft SSO"]
+        UC2["View timetable"]
+        UC3["Browse courses"]
+        UC4["View course materials"]
+        UC5["Submit assignment"]
+        UC6["View attendance records"]
+        UC7["Check grades"]
+        UC9["Submit forms"]
+        UC10["File support ticket"]
+        UC11["Manage profile"]
+        UC12["Create course posts"]
+        UC13["Grade assignments"]
+        UC14["Mark attendance"]
+        UC15["Manage course groups"]
+        UC16["JWT logout"]
+    end
+
+    subgraph Admin["Admin Panel — myIU-admin (:8081)"]
+        direction TB
+        UC17["Sign in with email/password"]
+        UC18["Manage users (create/edit/deactivate/delete)"]
+        UC20["Manage courses"]
+        UC22["Handle support tickets"]
+        UC23["Broadcast notifications"]
+        UC24["Monitor login sessions + revoke"]
+        UC25["View dashboard stats"]
+        UC26["Review form submissions"]
+        UC27["Manage grades"]
+    end
+
+    SV --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC9 & UC10 & UC11 & UC16
+    GV --> UC1 & UC3 & UC4 & UC11 & UC12 & UC13 & UC14 & UC15 & UC16
+    AD --> UC17 & UC18 & UC20 & UC22 & UC23 & UC24 & UC25 & UC26 & UC27
+    UC1 -.->|"OAuth2 callback"| MS

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { UserCog, Loader2, Camera, X } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useToast } from '@/components/ui/use-toast';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import { useGetUserById, useUpdateUser } from '@/lib/react-query/queriesAndMutations';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { getInitials } from '@/lib/utils';
@@ -63,7 +63,6 @@ const UpdateProfile = () => {
       userId,
       name: values.name,
       bio: values.bio || '',
-      imageId: profile?.imageId,
       imageUrl: profile?.imageUrl,
       file: values.file || [],
     });

@@ -6,28 +6,9 @@ import { LANGUAGES, getSavedLang, changeLanguage } from '@/lib/googleTranslate';
 
 import { useGetAccountSessions, useRevokeSession, useRevokeOtherSessions } from '@/lib/react-query/queriesAndMutations';
 import { formatTimeAgo } from '@/lib/utils';
+import type { LoginSession } from '@/types';
 
 type Tab = 'appearance' | 'sessions';
-
-type LoginSession = {
-  id: string;
-  ipAddress?: string;
-  country?: string;
-  city?: string;
-  countryCode?: string;
-  // Precise location — only present if the user granted browser GPS
-  // permission after login; reverse-geocoded down to province/district/ward.
-  province?: string;
-  district?: string;
-  ward?: string;
-  browser?: string;
-  browserVersion?: string;
-  os?: string;
-  deviceType?: 'desktop' | 'mobile' | 'tablet';
-  current?: boolean;
-  createdAt?: string;
-  lastActive?: string;
-};
 
 function DeviceIcon({ type }: { type?: string }) {
   const cls = 'text-slate-400 dark:text-slate-500';
@@ -179,7 +160,7 @@ const Settings = () => {
   const { mutateAsync: doRevoke } = useRevokeSession();
   const { mutateAsync: doRevokeOthers } = useRevokeOtherSessions();
 
-  const sessions: LoginSession[] = (sessionsData as any)?.sessions ?? [];
+  const sessions: LoginSession[] = sessionsData?.sessions ?? [];
   const currentSession = sessions.find(s => s.current);
   const otherSessions = sessions.filter(s => !s.current);
 

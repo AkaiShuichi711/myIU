@@ -1,13 +1,14 @@
 ﻿import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  User, Network, Bell, Settings, BookOpen, FileText, Home,
-  ChevronLeft, ChevronRight, GraduationCap, Headset, Mail, CalendarDays,
+  User, Bell, Settings, BookOpen, FileText, Home,
+  ChevronLeft, ChevronRight, Headset, Mail, CalendarDays,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import { useGetNotifications } from '@/lib/react-query/queriesAndMutations';
 import UserAvatar from './UserAvatar';
+import type { IAppNotification } from '@/types';
 
 const NAV_SECTIONS = [
   {
@@ -25,7 +26,6 @@ const NAV_SECTIONS = [
     links: [
       { labelKey: 'nav.notifications', route: '/notifications', icon: Bell, badge: 'notifs' as const },
       { labelKey: 'nav.profile',        route: '/profile',       icon: User },
-      { labelKey: 'nav.tenant',         route: '/tenant',        icon: Network },
       { labelKey: 'nav.settings',       route: '/settings',      icon: Settings },
       { labelKey: 'nav.support',         route: '/support',        icon: Headset },
     ],
@@ -49,7 +49,7 @@ const LeftSidebar = () => {
   }
 
   const { data: notifs = [] } = useGetNotifications(user.id);
-  const unreadCount = (notifs as any[]).filter((n) => !n.read).length;
+  const unreadCount = (notifs as IAppNotification[]).filter((n) => !n.read).length;
 
   const displayName = user?.name
     ? user.name.trim().split(/\s+/).slice(-2).join(' ')
@@ -93,9 +93,9 @@ const LeftSidebar = () => {
                 (link.route === '/timetable' && pathname.startsWith('/timetable'));
 
               const badge =
-                (link as any).badge === 'notifs' && unreadCount > 0 ? unreadCount : null;
+                'badge' in link && link.badge === 'notifs' && unreadCount > 0 ? unreadCount : null;
 
-              const href = (link as any).href as string | undefined;
+              const href = 'href' in link ? link.href : undefined;
               const sharedStyle = {
                 padding: collapsed ? '7px 0' : '7px 10px',
                 justifyContent: collapsed ? 'center' : 'flex-start',

@@ -4,16 +4,16 @@ WORKDIR /app
 
 # Cache node_modules layer separately from source
 COPY package.json package-lock.json ./
-RUN npm ci --frozen-lockfile
+RUN npm ci
 
 COPY . .
 
 # VITE_API_URL is injected at BUILD TIME via --build-arg
 # Different URL per environment → different image per env (correct approach)
 ARG VITE_API_URL
-ARG VITE_APP_ENV=production
+ARG VITE_AD_TENANT_ID
 ENV VITE_API_URL=$VITE_API_URL
-ENV VITE_APP_ENV=$VITE_APP_ENV
+ENV VITE_AD_TENANT_ID=$VITE_AD_TENANT_ID
 
 RUN npm run build
 

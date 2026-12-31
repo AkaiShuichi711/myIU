@@ -6,7 +6,7 @@ import {
   BookOpen, UserPlus, X, ChevronDown, ChevronUp, BarChart3,
   Upload, CheckCircle2, Clock, AlertCircle, UserCheck, Link2, MapPin,
 } from 'lucide-react';
-import { useUserContext } from '@/context/AuthContext';
+import { useUserContext } from '@/context/userContext';
 import {
   useGetCourseById,
   useGetCourseGroups,
@@ -149,9 +149,9 @@ const ATTEND_LABEL: Record<AttendStatus, { short: string; color: string; bg: str
 };
 
 const AssignmentCard = ({
-  post, isLecturer, userId, courseId, onDelete,
+  post, isLecturer, onDelete,
 }: {
-  post: ICoursePost; isLecturer: boolean; userId: string; courseId: string;
+  post: ICoursePost; isLecturer: boolean;
   onDelete: (id: string) => void;
 }) => {
   const [showSubmit, setShowSubmit]     = useState(false);
@@ -166,8 +166,8 @@ const AssignmentCard = ({
   const { mutate: submit, isPending: isSubmitting } = useSubmitAssignment();
   const { mutate: gradeIt, isPending: isGrading }   = useGradeSubmission();
 
-  const sub = mySubmission as any;
-  const subs = submissions as any[];
+  const sub = mySubmission;
+  const subs = submissions;
 
   const statusBadge = sub ? (
     sub.status === 'GRADED'    ? <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded-full border border-emerald-200"><CheckCircle2 size={10}/> Đã chấm: {sub.score}/10</span>
@@ -280,7 +280,7 @@ const AssignmentCard = ({
               <div className="mt-2 flex flex-col gap-1.5">
                 {subs.length === 0 ? (
                   <p className="text-xs text-slate-400 py-2 text-center">Chưa có sinh viên nộp bài</p>
-                ) : subs.map((s: any) => (
+                ) : subs.map((s) => (
                   <div key={s.id} className="flex items-start gap-3 px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-700/40 border border-slate-100 dark:border-slate-600">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -473,12 +473,12 @@ const AttendanceTab = ({ courseId, isLecturer }: {
   const { data: membersRaw = [] } = useGetAllCourseMembers(isLecturer ? courseId : '');
   const { mutate: bulkSave, isPending: isSaving } = useBulkUpsertAttendance();
 
-  const members = membersRaw as any[];
-  const attendance = rawAttendance as any[];
-  const myAttList = myAtt as any[];
+  const members = membersRaw;
+  const attendance = rawAttendance;
+  const myAttList = myAtt;
 
   const statusOf = (studentId: string): AttendStatus =>
-    draft[studentId] ?? attendance.find((a: any) => a.studentId === studentId)?.status ?? 'PRESENT';
+    draft[studentId] ?? attendance.find((a) => a.studentId === studentId)?.status ?? 'PRESENT';
 
   const handleSave = () => {
     const records = members.map((m) => ({
@@ -506,7 +506,7 @@ const AttendanceTab = ({ courseId, isLecturer }: {
           </div>
         ) : (
           <div className="divide-y divide-slate-50 dark:divide-slate-700/40">
-            {myAttList.map((a: any) => {
+            {myAttList.map((a) => {
               const s = ATTEND_LABEL[a.status as AttendStatus] ?? ATTEND_LABEL.PRESENT;
               return (
                 <div key={a.id} className="flex items-center justify-between px-4 py-2.5">
@@ -542,7 +542,7 @@ const AttendanceTab = ({ courseId, isLecturer }: {
       ) : (
         <div className="bg-white dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-hidden">
           <div className="divide-y divide-slate-50 dark:divide-slate-700/40">
-            {members.map((m: any) => {
+            {members.map((m) => {
               const current = statusOf(m.studentId);
               return (
                 <div key={m.studentId} className="flex items-center gap-3 px-4 py-2.5">
@@ -1113,8 +1113,6 @@ const CourseDetail = () => {
                     key={post.$id}
                     post={post}
                     isLecturer={isLecturer}
-                    userId={user.id}
-                    courseId={id}
                     onDelete={(pid) => deletePost({ postId: pid, courseId: id })}
                   />
                 ))}

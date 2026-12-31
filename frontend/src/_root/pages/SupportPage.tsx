@@ -99,7 +99,7 @@ export default function SupportPage() {
     createTicket.mutate(
       { service, need, description: desc, attachmentUrl },
       {
-        onSuccess: (data: any) => {
+        onSuccess: (data: { id?: string } | null) => {
           setTicketId(data?.id ?? null);
           setSubmitted(true);
         },

@@ -1,0 +1,139 @@
+classDiagram
+    class User {
+        +UUID id
+        +String email
+        +String name
+        +String username
+        +Set~String~ roles
+        +String authProvider
+        +boolean isActive
+        +Instant provisionedAt
+        +String provisionedBy
+    }
+    class Course {
+        +UUID id
+        +String name
+        +String code
+        +String description
+        +String semester
+        +boolean isActive
+        +UUID creatorId
+    }
+    class CourseGroup {
+        +UUID id
+        +UUID courseId
+        +UUID lecturerId
+        +String name
+        +String description
+    }
+    class GroupMember {
+        +UUID id
+        +UUID groupId
+        +UUID courseId
+        +UUID studentId
+        +String studentName
+        +Instant createdAt
+    }
+    class CoursePost {
+        +UUID id
+        +UUID courseId
+        +UUID groupId
+        +UUID authorId
+        +String title
+        +String body
+        +String type
+        +Instant dueDate
+    }
+    class AssignmentSubmission {
+        +UUID id
+        +UUID coursePostId
+        +UUID studentId
+        +String textContent
+        +String fileUrl
+        +BigDecimal score
+        +String status
+        +String feedback
+        +Instant submittedAt
+    }
+    class Attendance {
+        +UUID id
+        +UUID courseId
+        +UUID studentId
+        +UUID markedBy
+        +LocalDate date
+        +String status
+    }
+    class CourseGrade {
+        +UUID id
+        +UUID courseId
+        +UUID studentId
+        +BigDecimal quiz
+        +BigDecimal exercise
+        +BigDecimal lab
+        +BigDecimal midterm
+        +BigDecimal project
+        +BigDecimal finalScore
+        +Instant updatedAt
+    }
+    class CourseSchedule {
+        +UUID id
+        +UUID courseId
+        +String dayOfWeek
+        +LocalTime startTime
+        +LocalTime endTime
+        +String room
+    }
+    class LoginSession {
+        +UUID id
+        +UUID userId
+        +String ipAddress
+        +String country
+        +String city
+        +String countryCode
+        +Double latitude
+        +Double longitude
+        +String province
+        +String district
+        +String ward
+        +String browser
+        +String browserVersion
+        +String os
+        +String deviceType
+        +boolean revoked
+        +Instant createdAt
+        +Instant lastActive
+    }
+    class Notification {
+        +UUID id
+        +UUID userId
+        +String type
+        +String message
+        +boolean read
+        +String linkTo
+    }
+    class SupportTicket {
+        +UUID id
+        +UUID submitterId
+        +String service
+        +String need
+        +String description
+        +String status
+        +String response
+        +String resolvedBy
+    }
+
+    User "1" --> "0..*" CourseGroup : "leads (lecturer)"
+    Course "1" --> "0..*" CourseGroup : "has sections"
+    CourseGroup "1" --> "0..*" GroupMember : "contains"
+    User "1" --> "0..*" GroupMember : "enrolled as student"
+    Course "1" --> "0..*" CoursePost : "publishes"
+    CoursePost "1" --> "0..*" AssignmentSubmission : "receives"
+    User "1" --> "0..*" AssignmentSubmission : "submits"
+    Course "1" --> "0..*" Attendance : "tracks"
+    User "1" --> "0..*" Attendance : "has records"
+    Course "1" --> "0..*" CourseGrade : "has"
+    User "1" --> "0..*" CourseGrade : "earns"
+    Course "1" --> "0..*" CourseSchedule : "runs on"
+    User "1" --> "0..*" LoginSession : "maintains"
+    User "1" --> "0..*" Notification : "receives"
+    User "1" --> "0..*" SupportTicket : "files"

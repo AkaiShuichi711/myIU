@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor S as Student
+    actor L as Lecturer
+    participant FE as Portal frontend
+    participant BE as Portal backend
+    participant DB as PostgreSQL
+    S->>FE: Open course and select assignment
+    FE->>BE: GET /api/course-posts?courseId=...
+    BE->>DB: List published course posts
+    DB-->>FE: Course posts
+    S->>FE: Enter text or file link
+    FE->>BE: POST /api/submissions
+    BE->>DB: Create or update submission
+    DB-->>FE: Submission status
+    L->>FE: Open submission list
+    FE->>BE: GET /api/submissions?coursePostId=...
+    BE->>DB: List assignment submissions
+    DB-->>FE: Submissions
+    L->>FE: Enter score and feedback
+    FE->>BE: PUT /api/submissions/{id}/grade
+    BE->>DB: Update submission grade and status
+    DB-->>FE: Updated submission

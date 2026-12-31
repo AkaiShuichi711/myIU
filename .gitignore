@@ -27,6 +27,7 @@ backend/.mvn-dist/
 uploads/
 backend/uploads/*
 !backend/uploads/.gitkeep
+.env
 
 # Logs
 npm-debug.log*

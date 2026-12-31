@@ -10,9 +10,7 @@ React 18 + TypeScript + Vite frontend cho cổng thông tin sinh viên IU.
 | React Router DOM | 6.22 | SPA routing |
 | TanStack React Query | 5 | Server state, caching, mutations |
 | React Hook Form + Zod | 7 / 3 | Form validation |
-| Axios | 1.13 | HTTP client |
-| @azure/msal-browser | 5 | Microsoft SSO |
-| @stomp/stompjs + sockjs-client | 7 / 1.6 | WebSocket (real-time notifications) |
+| Fetch API | Browser | HTTP client |
 | Swiper | 11 | Image carousel (sign-in page) |
 | i18next + react-i18next | 25 / 16 | Internationalization (VI / EN) |
 | lucide-react | 0.344 | Icons |
@@ -35,9 +33,7 @@ Tạo file `.env` từ `.env.example`:
 | Variable | Mô tả |
 |---|---|
 | `VITE_API_URL` | URL backend (default: `http://localhost:8080`) |
-| `VITE_AD_CLIENT_ID` | Azure App Registration client ID |
 | `VITE_AD_TENANT_ID` | Azure AD tenant ID |
-| `VITE_REDIRECT_URI` | OAuth2 callback URL |
 
 ## Cấu trúc thư mục
 
@@ -65,7 +61,6 @@ frontend/src/
   │       ├── Settings.tsx          # Cài đặt + quản lý phiên đăng nhập
   │       ├── Profile.tsx           # Trang hồ sơ người dùng
   │       ├── UpdateProfile.tsx     # Chỉnh sửa hồ sơ
-  │       └── Tenant.tsx            # Quản lý tenant
   │
   ├── components/
   │   ├── shared/
@@ -82,14 +77,13 @@ frontend/src/
   │   └── AuthContext.tsx          # User JWT + profile context
   │
   ├── hooks/
-  │   ├── useNotificationSocket.ts  # WebSocket / STOMP hook
   │   ├── useDebounce.ts
   │   └── geoLocation.ts            # requestAndReportGeoLocation() — xin quyền GPS 1 lần sau login,
   │                                 #   gửi lên backend nếu người dùng đồng ý (từ chối thì bỏ qua)
   │
   ├── lib/
   │   ├── appwrite/
-  │   │   └── api.ts          # Tất cả API calls (axios wrapper: api.get/post/put/delete)
+  │   │   └── api.ts          # API calls using the Fetch-based client
   │   ├── react-query/
   │   │   └── queriesAndMutations.ts  # Tất cả useQuery / useMutation hooks
   │   └── utils.ts            # formatTimeAgo, isAdminRole, cn()
@@ -119,8 +113,8 @@ frontend/src/
 - **Hỗ trợ kỹ thuật** — Submit ticket, theo dõi trạng thái, admin respond
 
 ### Hệ thống
-- **Đăng nhập Microsoft SSO** — MSAL + OAuth2 redirect flow
-- **Thông báo real-time** — WebSocket STOMP qua SockJS; bell icon với unread count
+- **Đăng nhập Microsoft SSO** — OAuth2 redirect qua Portal backend
+- **Thông báo** — bell icon đọc thông báo do quản trị viên gửi; danh sách tự làm mới định kỳ khi đang hoạt động.
 - **Đa ngôn ngữ** — Tiếng Việt và English (i18next + Google Translate widget)
 - **Quản lý phiên** — Xem và thu hồi sessions (meta-style) trong Settings. Sau khi login, xin quyền
   vị trí browser 1 lần — nếu đồng ý, vị trí hiện tới phường/quận/tỉnh thay vì chỉ thành phố (IP-based)

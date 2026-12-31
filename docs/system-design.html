@@ -412,7 +412,7 @@ main {
       <span class="badge green">PostgreSQL · Flyway</span>
       <span class="badge green">Portal :8080 · Admin :8081</span>
       <span class="badge red">Microsoft SSO OAuth2</span>
-      <span class="badge">Docker · Nginx</span>
+      <span class="badge">Cloudflare Pages · Render · Neon</span>
     </div>
 
     <div class="info-grid" style="margin-top:1.5rem">
@@ -457,32 +457,17 @@ main {
       <div class="diagram-wrap">
         <pre class="mermaid">
 flowchart TD
-    Start(["fa:fa-circle Start"]) --> A["User visits Portal"]
-    A --> B{"JWT valid\nin localStorage?"}
-    B -->|"Yes"| C["Load Home Page"]
-    B -->|"No"| D["Show Sign-in page"]
-    D --> E["Click 'Sign in with Microsoft'"]
-    E --> F["Redirect → Microsoft OAuth2\nAuthorization Endpoint"]
-    F --> G{"Credentials\nvalid?"}
-    G -->|"Fail"| H["Microsoft shows error"]
-    H --> D
-    G -->|"Success"| I["Callback with authorization code"]
-    I --> J["Exchange code for access token\nPOST /oauth2/token"]
-    J --> K["Fetch profile via MS Graph API\nGET /v1.0/me"]
-    K --> L{"User exists\nin DB?"}
-    L -->|"No"| M["INSERT User\n(authProvider = microsoft)"]
-    L -->|"Yes"| N["UPDATE lastLogin"]
-    M --> N
-    N --> O["INSERT LoginSession\n(ip, deviceInfo, userAgent)"]
-    O --> P["Issue JWT 24h\n(claims: userId, roles, jti)"]
-    P --> Q["Store JWT in localStorage"]
-    Q --> C
-    C --> End(["fa:fa-circle-stop End"])
-
-    style Start fill:#58A6FF,stroke:none,color:#0D1117
-    style End fill:#3FB950,stroke:none,color:#0D1117
-    style M fill:#21262D,stroke:#F78166
-    style N fill:#21262D,stroke:#58A6FF
+    S(["Start"]) --> A["Open Portal"]
+    A --> B["Select Microsoft sign-in"]
+    B --> C["Portal backend redirects to Microsoft"]
+    C --> D["Microsoft authenticates user"]
+    D --> E["OAuth callback to Portal backend"]
+    E --> F{"Email exists and account is active?"}
+    F -->|"No"| G["Return to sign-in with error"]
+    F -->|"Yes"| H["Create login session and issue Portal JWT"]
+    H --> I["Redirect to frontend callback"]
+    I --> J["Store JWT and load profile"]
+    J --> K(["Home"])
         </pre>
       </div>
     </article>
@@ -497,36 +482,19 @@ flowchart TD
       <div class="diagram-wrap">
         <pre class="mermaid">
 flowchart TD
-    S(["Start"]) --> A["Student opens Course"]
-    A --> B["GET /api/courses/{id}/posts"]
-    B --> C["Select Assignment post"]
-    C --> D{"Already\nsubmitted?"}
-    D -->|"Yes"| E["View submission + score"]
-    D -->|"No"| F["Click 'Submit Assignment'"]
-    F --> G["Upload file / enter text"]
-    G --> H["POST /api/storage/upload"]
-    H --> I["POST /api/assignment-submissions\n{ coursePostId, fileUrl }"]
-    I --> J{"@Valid\npasses?"}
-    J -->|"No"| K["Show field-level errors"]
-    K --> G
-    J -->|"Yes"| L["INSERT AssignmentSubmission\nstatus = submitted"]
-    L --> M["NotificationService.notifyLecturer()"]
-    M --> N["INSERT Notification for Lecturer\n+ STOMP WebSocket push"]
-    N --> O["Student sees 'Submitted' status"]
-    O --> P["Lecturer receives notification"]
-    P --> Q["GET /api/assignment-submissions\n?coursePostId=..."]
-    Q --> R["Lecturer enters score 0–100"]
-    R --> T["PUT /api/assignment-submissions/{id}/grade\n@PreAuthorize hasRole('lecturer')"]
-    T --> U["UPDATE score, gradedBy, gradedAt"]
-    U --> V["NotificationService.notifyStudent()"]
-    V --> W["INSERT Notification for Student\n+ STOMP WebSocket push"]
-    W --> E
-    E --> End(["End"])
-
-    style S fill:#58A6FF,stroke:none,color:#0D1117
-    style End fill:#3FB950,stroke:none,color:#0D1117
-    style L fill:#21262D,stroke:#3FB950
-    style T fill:#21262D,stroke:#58A6FF
+    S(["Start"]) --> A["Open course"]
+    A --> B["GET /api/course-posts?courseId=..."]
+    B --> C["Select assignment"]
+    C --> D["Enter submission text or file link"]
+    D --> E["POST /api/submissions"]
+    E --> F{"Request succeeds?"}
+    F -->|"No"| G["Submission not saved"]
+    F -->|"Yes"| H["Submission saved"]
+    H --> I["Lecturer opens submissions"]
+    I --> J["GET /api/submissions?coursePostId=..."]
+    J --> K["Lecturer enters score and feedback"]
+    K --> L["PUT /api/submissions/{id}/grade"]
+    L --> M(["Grade saved"])
         </pre>
       </div>
     </article>
@@ -541,34 +509,20 @@ flowchart TD
       <div class="diagram-wrap">
         <pre class="mermaid">
 flowchart TD
-    S(["Start"]) --> A["Student opens /forms"]
-    A --> B["GET /api/form/templates — list active templates"]
-    B --> C["Select form template"]
-    C --> D["Fill in dynamic fields\n(rendered from JSON schema)"]
-    D --> E{"Attach file?"}
-    E -->|"Yes"| F["POST /api/storage/upload"]
-    E -->|"No"| G
-    F --> G["POST /api/form/submissions\n{ templateId, data, attachmentUrl }"]
-    G --> H{"Validation\npasses?"}
-    H -->|"No"| I["Show inline errors"]
-    I --> D
-    H -->|"Yes"| J["INSERT FormSubmission\nstatus = pending (default column)"]
-    J --> K["Notification → Admin / Approver role"]
-    K --> L["Submission status: pending"]
-    L --> M["Admin sees list in Admin Panel"]
-    M --> N["Review content + attachments"]
-    N --> O{"Decision"}
-    O -->|"Approve"| P["PUT /submissions/{id}/status\nstatus = approved"]
-    O -->|"Reject"| Q["PUT /submissions/{id}/status\nstatus = rejected + rejectionReason"]
-    P --> T["Notify student of outcome"]
-    Q --> T
-    T --> U["Student views result in /forms"]
-    U --> End(["End"])
-
-    style S fill:#58A6FF,stroke:none,color:#0D1117
-    style End fill:#3FB950,stroke:none,color:#0D1117
-    style P fill:#21262D,stroke:#3FB950
-    style Q fill:#21262D,stroke:#F78166
+    S(["Start"]) --> A["Open forms"]
+    A --> B["GET /api/forms/templates"]
+    B --> C["Download and complete a template"]
+    C --> D["Choose a file and approver"]
+    D --> E["POST /api/forms/submissions"]
+    E --> F["POST /api/forms/submissions/{id}/upload"]
+    F --> G["Submission pending"]
+    G --> H{"Review surface"}
+    H -->|"Portal approver"| I["PUT /api/forms/submissions/{id}"]
+    H -->|"Admin panel"| J["PUT /api/forms/submissions/{id}/status"]
+    I --> K["Status approved or rejected"]
+    J --> K
+    K --> L["Submitter checks My Requests"]
+    L --> End(["End"])
         </pre>
       </div>
     </article>
@@ -597,7 +551,6 @@ graph LR
         UC5["Submit assignment"]
         UC6["View attendance records"]
         UC7["Check grades"]
-        UC8["Social feed / Posts"]
         UC9["Submit forms"]
         UC10["File support ticket"]
         UC11["Manage profile"]
@@ -613,7 +566,6 @@ graph LR
         UC17["Sign in with email/password"]
         UC18["Manage users (create/edit/deactivate/delete)"]
         UC20["Manage courses"]
-        UC21["Moderate content"]
         UC22["Handle support tickets"]
         UC23["Broadcast notifications"]
         UC24["Monitor login sessions + revoke"]
@@ -622,9 +574,9 @@ graph LR
         UC27["Manage grades"]
     end
 
-    SV --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC16
-    GV --> UC1 & UC3 & UC4 & UC8 & UC11 & UC12 & UC13 & UC14 & UC15 & UC16
-    AD --> UC17 & UC18 & UC20 & UC21 & UC22 & UC23 & UC24 & UC25 & UC26 & UC27
+    SV --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC9 & UC10 & UC11 & UC16
+    GV --> UC1 & UC3 & UC4 & UC11 & UC12 & UC13 & UC14 & UC15 & UC16
+    AD --> UC17 & UC18 & UC20 & UC22 & UC23 & UC24 & UC25 & UC26 & UC27
     UC1 -.->|"OAuth2 callback"| MS
         </pre>
       </div>
@@ -661,7 +613,7 @@ graph TB
     subgraph PortalApp["myIU Portal"]
         direction LR
         FE1["Portal Frontend\nReact 18 · Vite\nPort :5173"]
-        BE1["Portal Backend\nSpring Boot 3.4\nPort :8080\n\nJWT · SSO · WebSocket\nRate Limit · Cache\nFlyway · Actuator"]
+        BE1["Portal Backend\nSpring Boot 3.4\nPort :8080\n\nJWT · SSO\nRate Limit · Cache\nFlyway · Actuator"]
     end
 
     subgraph AdminApp["myIU Admin Panel"]
@@ -675,7 +627,7 @@ graph TB
     end
 
     subgraph External["External Services"]
-        MS["Microsoft Azure AD\nOAuth2 / Graph API"]
+        MS["Microsoft Azure AD\nOAuth2 / OIDC"]
         SMTP["SMTP Server\nEmail notifications"]
         FS["File Storage\n/uploads volume"]
         GEO["ip-api.com\nIP → city/country"]
@@ -707,59 +659,45 @@ graph TB
     <article class="diagram-article" id="s2-2">
       <div class="diagram-label">
         <span class="diagram-num">2.2</span>
-        <span class="diagram-title">Deployment Diagram — Docker Compose Production</span>
+        <span class="diagram-title">Deployed Demo Topology — Cloudflare, Render, and Neon</span>
       </div>
-      <p class="diagram-desc">Tất cả services chạy trong Docker containers trên cùng một host, kết nối qua bridge network <code>myiu-net</code>. Nginx làm reverse proxy và xử lý SSL termination.</p>
+      <p class="diagram-desc">Portal và Admin được triển khai thành hai ứng dụng độc lập. Frontend tĩnh chạy trên Cloudflare Pages; mỗi backend Spring Boot chạy trên Render. Hai backend dùng chung Neon PostgreSQL và Object Storage. Pages và Render tự deploy khi có commit lên production branch; GitHub Actions chạy độc lập và không chặn deploy. Gói Free có thể spin down khi không hoạt động.</p>
       <div class="diagram-wrap">
         <pre class="mermaid">
 graph TB
-    subgraph Internet
-        U["End Users\nHTTPS :443"]
+    U["Students, lecturers, and administrators"]
+
+    subgraph Pages["Cloudflare Pages"]
+        P_FE["Portal frontend\nmyiu.pages.dev"]
+        A_FE["Admin frontend\nmyiu-admin.pages.dev"]
     end
 
-    subgraph Host["Production Server"]
-        subgraph NginxProxy["Nginx Reverse Proxy — :80/:443"]
-            NG["SSL Termination\nPath-based Routing\n/api/** → backends\n/* → frontends"]
-        end
-
-        subgraph DockerNet["Docker Bridge: myiu-net"]
-            subgraph PortalStack["Portal Stack"]
-                P_FE["portal-frontend\nnginx:alpine\nStatic build :80\n→ host :5173"]
-                P_BE["portal-backend\nopenjdk:21-slim\nSpring Boot :8080"]
-            end
-
-            subgraph AdminStack["Admin Stack"]
-                A_FE["admin-frontend\nnginx:alpine\nStatic build :80\n→ host :3000"]
-                A_BE["admin-backend\nopenjdk:21-slim\nSpring Boot :8081"]
-            end
-
-            DB["postgres:16-alpine\n:5432\nmyiu_prod"]
-        end
-
-        subgraph Volumes["Named Volumes"]
-            V1[("postgres_data")]
-            V2[("portal_uploads")]
-            V3[("admin_uploads")]
-        end
+    subgraph Render["Render — separate backend services"]
+        P_BE["Portal API\nmyiu-portal-api.onrender.com"]
+        A_BE["Admin API\nmyiu-admin-api.onrender.com"]
     end
 
-    subgraph ExtSrv["External Services"]
-        AZ["Azure AD\noauth2.windows.net"]
-        ML["SMTP\nmail server"]
+    subgraph Neon["Neon — shared resources"]
+        DB[("PostgreSQL database")]
+        S3[("Private S3-compatible\nObject Storage bucket")]
     end
 
-    U --> NG
-    NG --> P_FE & P_BE & A_FE & A_BE
+    ENTRA["Microsoft Entra ID"]
+
+    U --> P_FE
+    U --> A_FE
+    P_FE -->|"HTTPS API"| P_BE
+    A_FE -->|"HTTPS API"| A_BE
     P_BE --> DB
     A_BE --> DB
-    DB -.->|"bind mount"| V1
-    P_BE -.->|"bind mount"| V2
-    A_BE -.->|"bind mount"| V3
-    P_BE --> AZ & ML
+    P_BE --> S3
+    A_BE --> S3
+    A_BE -->|"uploaded-file URL"| P_BE
+    ENTRA -->|"OAuth2/OIDC"| P_BE
 
-    style PortalStack fill:#21262D,stroke:#58A6FF
-    style AdminStack fill:#21262D,stroke:#3FB950
-    style DockerNet fill:#161B22,stroke:#30363D
+    style Pages fill:#161B22,stroke:#58A6FF,color:#E6EDF3
+    style Render fill:#161B22,stroke:#3FB950,color:#E6EDF3
+    style Neon fill:#161B22,stroke:#F0A83A,color:#E6EDF3
         </pre>
       </div>
     </article>
@@ -803,25 +741,24 @@ classDiagram
         +String name
         +String code
         +String description
-        +int credits
         +String semester
         +boolean isActive
-        +UUID lecturerId
+        +UUID creatorId
     }
     class CourseGroup {
         +UUID id
         +UUID courseId
         +UUID lecturerId
         +String name
-        +int maxStudents
-        +String room
+        +String description
     }
     class GroupMember {
         +UUID id
         +UUID groupId
         +UUID courseId
         +UUID studentId
-        +Instant enrolledAt
+        +String studentName
+        +Instant createdAt
     }
     class CoursePost {
         +UUID id
@@ -829,7 +766,7 @@ classDiagram
         +UUID groupId
         +UUID authorId
         +String title
-        +String content
+        +String body
         +String type
         +Instant dueDate
     }
@@ -837,41 +774,39 @@ classDiagram
         +UUID id
         +UUID coursePostId
         +UUID studentId
-        +String content
-        +String attachmentUrl
-        +Double score
-        +UUID gradedBy
-        +Instant gradedAt
+        +String textContent
+        +String fileUrl
+        +BigDecimal score
+        +String status
+        +String feedback
         +Instant submittedAt
     }
     class Attendance {
         +UUID id
-        +UUID groupId
         +UUID courseId
         +UUID studentId
         +UUID markedBy
-        +LocalDate sessionDate
+        +LocalDate date
         +String status
     }
     class CourseGrade {
         +UUID id
         +UUID courseId
         +UUID studentId
-        +Double quiz
-        +Double exercise
-        +Double lab
-        +Double midterm
-        +Double project
-        +Double finalScore
+        +BigDecimal quiz
+        +BigDecimal exercise
+        +BigDecimal lab
+        +BigDecimal midterm
+        +BigDecimal project
+        +BigDecimal finalScore
         +Instant updatedAt
     }
     class CourseSchedule {
         +UUID id
         +UUID courseId
-        +UUID groupId
         +String dayOfWeek
-        +String startTime
-        +String endTime
+        +LocalTime startTime
+        +LocalTime endTime
         +String room
     }
     class LoginSession {
@@ -898,10 +833,9 @@ classDiagram
         +UUID id
         +UUID userId
         +String type
-        +String title
         +String message
-        +boolean isRead
-        +String relatedId
+        +boolean read
+        +String linkTo
     }
     class SupportTicket {
         +UUID id
@@ -911,17 +845,17 @@ classDiagram
         +String description
         +String status
         +String response
-        +UUID resolvedBy
+        +String resolvedBy
     }
 
     User "1" --> "0..*" CourseGroup : "leads (lecturer)"
-    Course "1" --> "1..*" CourseGroup : "has sections"
+    Course "1" --> "0..*" CourseGroup : "has sections"
     CourseGroup "1" --> "0..*" GroupMember : "contains"
     User "1" --> "0..*" GroupMember : "enrolled as student"
     Course "1" --> "0..*" CoursePost : "publishes"
     CoursePost "1" --> "0..*" AssignmentSubmission : "receives"
     User "1" --> "0..*" AssignmentSubmission : "submits"
-    CourseGroup "1" --> "0..*" Attendance : "tracks"
+    Course "1" --> "0..*" Attendance : "tracks"
     User "1" --> "0..*" Attendance : "has records"
     Course "1" --> "0..*" CourseGrade : "has"
     User "1" --> "0..*" CourseGrade : "earns"
@@ -943,60 +877,27 @@ classDiagram
       <div class="diagram-wrap">
         <pre class="mermaid">
 sequenceDiagram
-    actor U as User (Browser)
-    participant FE as Portal Frontend :5173
-    participant BE as Portal Backend :8080
-    participant RF as RequestIdFilter
-    participant JF as JwtAuthFilter
-    participant AZ as Microsoft Azure AD
+    actor U as User
+    participant FE as Portal frontend
+    participant BE as Portal backend
+    participant MS as Microsoft Entra ID
     participant DB as PostgreSQL
-    participant SS as SessionService
-
-    U->>FE: Navigate to portal URL
-    FE->>FE: Check JWT in localStorage
-    FE->>U: Render /sign-in page
-    U->>FE: Click "Sign in with Microsoft"
-    FE->>AZ: Redirect to /oauth2/authorize?response_type=code&client_id=...
-
-    AZ->>U: Show Microsoft login UI
-    U->>AZ: Enter credentials
-    AZ->>BE: GET /login/oauth2/code/azure?code=AUTH_CODE
-    Note over BE,AZ: Spring Security OAuth2 Login handles callback
-
-    BE->>RF: Request enters filter chain
-    RF->>RF: Generate or read X-Request-ID
-    RF->>RF: MDC.put("requestId", id)
-
-    BE->>AZ: POST /oauth2/token — exchange code
-    AZ->>BE: access_token + id_token
-    BE->>AZ: GET /v1.0/me (Graph API)
-    AZ->>BE: { email, displayName, id }
-
-    BE->>DB: findByEmail(email)
-    alt New user
-        DB-->>BE: empty
-        BE->>DB: INSERT user (authProvider=microsoft, roles=[student])
-        DB-->>BE: saved User entity
-    else Existing user
-        DB-->>BE: User entity
+    U->>FE: Select Microsoft sign-in
+    FE->>BE: GET /oauth2/authorization/microsoft
+    BE-->>U: Redirect to Microsoft
+    U->>MS: Authenticate
+    MS-->>BE: Authorization code callback
+    BE->>MS: Exchange code for tokens
+    MS-->>BE: Token response
+    BE->>DB: Look up provisioned user by email
+    alt Missing or inactive user
+        BE-->>FE: Redirect to sign-in with error
+    else Active provisioned user
+        BE->>DB: Create login session
+        BE-->>FE: Redirect to /auth/callback with Portal JWT
+        FE->>BE: GET /api/auth/me with Portal JWT
+        BE-->>FE: Current user
     end
-
-    BE->>SS: createSession(userId, ip, userAgent)
-    SS->>DB: INSERT login_sessions
-    BE->>BE: JwtTokenProvider.generate(userId, roles, jti=UUID)
-    BE->>FE: Redirect with JWT in URL fragment / cookie
-    FE->>FE: Store JWT → localStorage
-    FE->>BE: GET /api/auth/me (Authorization: Bearer JWT)
-
-    BE->>JF: Validate JWT
-    JF->>JF: isRevoked(jti)? — JwtBlacklistService
-    JF->>JF: Verify signature + expiry
-    JF->>BE: Authentication set in SecurityContext
-
-    BE->>DB: findById(userId)
-    DB-->>BE: User
-    BE->>FE: 200 { id, name, email, roles }
-    FE->>U: Render Home page
         </pre>
       </div>
     </article>
@@ -1011,57 +912,27 @@ sequenceDiagram
       <div class="diagram-wrap">
         <pre class="mermaid">
 sequenceDiagram
-    actor SV as Student
-    actor GV as Lecturer
-    participant FE as Frontend :5173
-    participant BE as Backend :8080
-    participant ST as StorageService
+    actor S as Student
+    actor L as Lecturer
+    participant FE as Portal frontend
+    participant BE as Portal backend
     participant DB as PostgreSQL
-    participant NS as NotificationService
-    participant WS as WebSocket (STOMP)
-
-    SV->>FE: Open course → select assignment post
-    FE->>BE: GET /api/courses/{id}/posts (Bearer JWT)
-    BE->>DB: findByCourseId + joinFetch submissions by studentId
-    DB-->>BE: List CoursePost + submission status
-    BE-->>FE: 200 posts[]
-
-    FE->>SV: Show assignment with "Submit" button
-    SV->>FE: Select file + click Submit
-    FE->>BE: POST /api/storage/upload (multipart/form-data)
-    BE->>ST: store(file) → generate storedName
-    ST->>DB: INSERT stored_files
-    DB-->>ST: StoredFile
-    ST-->>BE: fileUrl
-    BE-->>FE: 200 { fileUrl }
-
-    FE->>BE: POST /api/assignment-submissions\n{ coursePostId, content, attachmentUrl }
-    Note over BE: @Valid — constraints checked\n@PreAuthorize authenticated
-    BE->>DB: INSERT assignment_submissions (status=submitted)
-    DB-->>BE: saved submission (id)
-    BE->>NS: notifyLecturer(post.authorId, submissionId)
-    NS->>DB: INSERT notifications (userId=lecturerId)
-    NS->>WS: convertAndSendToUser(lecturerId, payload)
-    WS-->>GV: Real-time notification
-    BE-->>FE: 201 Created { submission }
-    FE->>SV: Show "Submitted" badge
-
-    Note over GV: Lecturer reviews later
-    GV->>FE: Open submission list
-    FE->>BE: GET /api/assignment-submissions?coursePostId=X
-    BE->>DB: findByPostId
-    DB-->>BE: List submissions
-    BE-->>FE: 200 submissions[]
-    GV->>FE: Enter score 85 → click Grade
-    FE->>BE: PUT /api/assignment-submissions/{id}/grade\n{ score: 85.0 }
-    Note over BE: @PreAuthorize hasRole('lecturer')
-    BE->>DB: UPDATE score=85, gradedBy, gradedAt
-    DB-->>BE: updated
-    BE->>NS: notifyStudent(submission.studentId, score)
-    NS->>DB: INSERT notifications (userId=studentId)
-    NS->>WS: convertAndSendToUser(studentId, payload)
-    WS-->>SV: Real-time grade notification
-    BE-->>FE: 200 OK
+    S->>FE: Open course and select assignment
+    FE->>BE: GET /api/course-posts?courseId=...
+    BE->>DB: List published course posts
+    DB-->>FE: Course posts
+    S->>FE: Enter text or file link
+    FE->>BE: POST /api/submissions
+    BE->>DB: Create or update submission
+    DB-->>FE: Submission status
+    L->>FE: Open submission list
+    FE->>BE: GET /api/submissions?coursePostId=...
+    BE->>DB: List assignment submissions
+    DB-->>FE: Submissions
+    L->>FE: Enter score and feedback
+    FE->>BE: PUT /api/submissions/{id}/grade
+    BE->>DB: Update submission grade and status
+    DB-->>FE: Updated submission
         </pre>
       </div>
     </article>
@@ -1094,7 +965,6 @@ erDiagram
         string email UK
         string name
         string username UK
-        string roles
         string auth_provider
         boolean is_active
         string provisioned_by
@@ -1104,12 +974,11 @@ erDiagram
     COURSE {
         uuid id PK
         string name
-        string code UK
+        string code
         string description
-        int credits
         string semester
         boolean is_active
-        uuid lecturer_id FK
+        uuid creator_id FK
         timestamp created_at
     }
     COURSE_GROUP {
@@ -1117,8 +986,7 @@ erDiagram
         uuid course_id FK
         uuid lecturer_id FK
         string name
-        int max_students
-        string room
+        string description
         timestamp created_at
     }
     GROUP_MEMBER {
@@ -1126,7 +994,8 @@ erDiagram
         uuid group_id FK
         uuid course_id FK
         uuid student_id FK
-        timestamp enrolled_at
+        string student_name
+        timestamp created_at
     }
     COURSE_POST {
         uuid id PK
@@ -1134,7 +1003,7 @@ erDiagram
         uuid group_id FK
         uuid author_id FK
         string title
-        text content
+        text body
         string type
         timestamp due_date
         timestamp created_at
@@ -1143,20 +1012,19 @@ erDiagram
         uuid id PK
         uuid course_post_id FK
         uuid student_id FK
-        text content
-        string attachment_url
+        text text_content
+        string file_url
         decimal score
-        uuid graded_by FK
-        timestamp graded_at
+        string status
+        text feedback
         timestamp submitted_at
     }
     ATTENDANCE {
         uuid id PK
-        uuid group_id FK
         uuid course_id FK
         uuid student_id FK
         uuid marked_by FK
-        date session_date
+        date date
         string status
         timestamp created_at
     }
@@ -1175,27 +1043,25 @@ erDiagram
     COURSE_SCHEDULE {
         uuid id PK
         uuid course_id FK
-        uuid group_id FK
         string day_of_week
         string start_time
         string end_time
         string room
     }
 
-    USER ||--o{ COURSE : "teaches"
+    USER ||--o{ COURSE : "creates"
     USER ||--o{ COURSE_GROUP : "leads"
     USER ||--o{ GROUP_MEMBER : "enrolled"
-    COURSE ||--|{ COURSE_GROUP : "sectioned into"
+    COURSE ||--o{ COURSE_GROUP : "sectioned into"
     COURSE_GROUP ||--o{ GROUP_MEMBER : "contains"
     COURSE ||--o{ COURSE_POST : "publishes"
     COURSE_POST ||--o{ ASSIGNMENT_SUBMISSION : "receives"
     USER ||--o{ ASSIGNMENT_SUBMISSION : "submits"
-    COURSE_GROUP ||--o{ ATTENDANCE : "tracks"
+    COURSE ||--o{ ATTENDANCE : "tracks"
     USER ||--o{ ATTENDANCE : "recorded for"
     COURSE ||--o{ COURSE_GRADE : "grades"
     USER ||--o{ COURSE_GRADE : "earns"
     COURSE ||--o{ COURSE_SCHEDULE : "scheduled in"
-    COURSE_GROUP ||--o{ COURSE_SCHEDULE : "uses room"
         </pre>
       </div>
     </article>
@@ -1206,7 +1072,7 @@ erDiagram
         <span class="diagram-num">4.2</span>
         <span class="diagram-title">ERD — Platform & Support Domain</span>
       </div>
-      <p class="diagram-desc">Các bảng hạ tầng: social feed, thông báo, phiên đăng nhập, biểu mẫu, hỗ trợ kỹ thuật, và lưu trữ file.</p>
+      <p class="diagram-desc">Các bảng hạ tầng: thông báo, phiên đăng nhập, biểu mẫu, hỗ trợ kỹ thuật và lưu trữ file.</p>
       <div class="diagram-wrap">
         <pre class="mermaid">
 erDiagram
@@ -1214,43 +1080,15 @@ erDiagram
         uuid id PK
         string email UK
         string name
-        string roles
-    }
-    POST {
-        uuid id PK
-        uuid author_id FK
-        text caption
-        string location
-        int likes_count
-        timestamp created_at
-    }
-    POST_MEDIA {
-        uuid id PK
-        uuid post_id FK
-        string url
-        string type
-    }
-    COMMENT {
-        uuid id PK
-        uuid post_id FK
-        uuid author_id FK
-        text body
-        timestamp created_at
-    }
-    SAVE {
-        uuid id PK
-        uuid user_id FK
-        uuid post_id FK
-        timestamp saved_at
     }
     NOTIFICATION {
         uuid id PK
         uuid user_id FK
         string type
-        string title
+        string actor_name
         text message
-        boolean is_read
-        string related_id
+        boolean read
+        string link_to
         timestamp created_at
     }
     LOGIN_SESSION {
@@ -1278,19 +1116,21 @@ erDiagram
         uuid id PK
         string title
         text description
-        json fields
+        string file_url
+        string file_name
+        string file_type
         boolean is_active
         uuid created_by FK
         timestamp created_at
     }
     FORM_SUBMISSION {
         uuid id PK
-        uuid template_id FK
+        uuid form_template_id FK
         uuid submitter_id FK
-        json data
+        string uploaded_file_url
+        string approver_email
         string status
-        uuid reviewed_by FK
-        timestamp reviewed_at
+        text rejection_reason
         timestamp created_at
     }
     SUPPORT_TICKET {
@@ -1302,7 +1142,7 @@ erDiagram
         string attachment_url
         string status
         text response
-        uuid resolved_by FK
+        string resolved_by
         timestamp created_at
         timestamp updated_at
     }
@@ -1311,23 +1151,17 @@ erDiagram
         string original_name
         string stored_name
         string content_type
-        long size
+        long size_bytes
         uuid uploaded_by FK
-        timestamp uploaded_at
+        timestamp created_at
     }
 
-    USER ||--o{ POST : "creates"
-    POST ||--o{ POST_MEDIA : "has"
-    POST ||--o{ COMMENT : "receives"
-    POST ||--o{ SAVE : "saved by"
-    USER ||--o{ COMMENT : "writes"
-    USER ||--o{ SAVE : "bookmarks"
     USER ||--o{ NOTIFICATION : "receives"
     USER ||--o{ LOGIN_SESSION : "opens"
-    FORM_TEMPLATE ||--o{ FORM_SUBMISSION : "receives"
+    FORM_TEMPLATE o|--o{ FORM_SUBMISSION : "receives"
     USER ||--o{ FORM_SUBMISSION : "submits"
     USER ||--o{ SUPPORT_TICKET : "files"
-    USER ||--o{ STORED_FILE : "uploads"
+    USER o|--o{ STORED_FILE : "uploads"
         </pre>
       </div>
     </article>
@@ -1375,7 +1209,7 @@ flowchart LR
         <span class="diagram-num">4.4</span>
         <span class="diagram-title">DFD Level 1 — Process Decomposition</span>
       </div>
-      <p class="diagram-desc">Phân rã hệ thống thành 7 tiến trình chính với các data stores được chia sẻ. Mỗi tiến trình tương ứng với một service cluster trong backend.</p>
+      <p class="diagram-desc">Phân rã hệ thống thành các tiến trình chính với các data stores được chia sẻ.</p>
       <div class="diagram-wrap">
         <pre class="mermaid">
 flowchart TD
@@ -1387,7 +1221,6 @@ flowchart TD
     P1(["1.0\nAuth &\nSession Mgmt"])
     P2(["2.0\nCourse &\nEnrollment"])
     P3(["3.0\nLearning\nActivities"])
-    P4(["4.0\nContent &\nSocial"])
     P5(["5.0\nNotification\nService"])
     P6(["6.0\nUser\nManagement"])
     P7(["7.0\nSupport &\nForms"])
@@ -1397,7 +1230,6 @@ flowchart TD
     D3[("D3\nSubmissions\n& Grades")]
     D4[("D4\nNotifications")]
     D5[("D5\nSessions")]
-    D6[("D6\nPosts &\nContent")]
     D7[("D7\nForms &\nTickets")]
 
     SV & GV -->|"Credentials"| P1
@@ -1417,17 +1249,10 @@ flowchart TD
     D2 -->|"Course refs"| P3
     D1 -->|"User refs"| P3
 
-    SV & GV -->|"Posts, Comments"| P4
-    P4 <-->|"Read/Write"| D6
-    D1 -->|"Author refs"| P4
-
-    P3 -->|"Grade events"| P5
-    P2 -->|"Enrollment events"| P5
-    P4 -->|"Comment events"| P5
+    AD -->|"Broadcast"| P5
     P5 -->|"Write"| D4
-    D4 -->|"Pull"| SV
-    D4 -->|"Pull"| GV
-    P5 -->|"STOMP push"| SV & GV
+    SV & GV -->|"Read"| P5
+    D4 -->|"Notifications"| P5
 
     SV -->|"Ticket, Form data"| P7
     AD -->|"Review actions"| P7
@@ -1437,7 +1262,6 @@ flowchart TD
     style P1 fill:#21262D,stroke:#58A6FF
     style P2 fill:#21262D,stroke:#3FB950
     style P3 fill:#21262D,stroke:#F78166
-    style P4 fill:#21262D,stroke:#D2A8FF
     style P5 fill:#21262D,stroke:#F0A83A
     style P6 fill:#21262D,stroke:#58A6FF
     style P7 fill:#21262D,stroke:#8B949E

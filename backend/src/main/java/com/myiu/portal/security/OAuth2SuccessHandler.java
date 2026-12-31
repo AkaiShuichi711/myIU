@@ -44,7 +44,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
         Optional<User> userOpt = userRepository.findByEmailIgnoreCase(email);
 
-        // User must be pre-provisioned by admin via Excel upload
+        // Users must be provisioned by an administrator before signing in.
         if (userOpt.isEmpty()) {
             response.sendRedirect(frontendUrl + "/sign-in?error=not_provisioned");
             return;

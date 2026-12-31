@@ -1,70 +1,57 @@
-# myIU Portal — Architecture & System Design
+# myIU Portal and Admin — Architecture & System Design
 
 ---
 
 ## 1. System Context (C4 Level 1)
 
 ```
-┌────────────────────────────────────────────────────────────────────┐
-│                          myIU System                               │
-│                                                                    │
-│  ┌────────────────┐   ┌────────────────┐   ┌──────────────────┐   │
-│  │  Student /     │   │     Admin      │   │  Microsoft 365   │   │
-│  │  Lecturer      │   │   (IU staff)   │   │   (Azure AD)     │   │
-│  └───────┬────────┘   └───────┬────────┘   └────────┬─────────┘   │
-│          │                    │                     │              │
-│          ▼                    ▼                     │              │
-│  ┌──────────────────────────────────────┐            │              │
-│  │  myIU Portal  :5173 / :8080          │◄───────────┘              │
-│  │  (students + lecturers)              │  OAuth2 callback          │
-│  └──────────────────────────────────────┘                          │
-│          │                                                         │
-│          ▼                                                         │
-│  ┌────────────────┐  ┌──────────────────┐  ┌─────────────────────┐│
-│  │  PostgreSQL 16 │  │  ip-api.com (ext)│  │  Nominatim (ext)    ││
-│  │  myiu_{env}    │  │  IP → city/      │  │  GPS → ward/district/││
-│  └────────────────┘  │  country         │  │  province (opt-in)  ││
-│                       └──────────────────┘  └─────────────────────┘│
-│                                                                    │
-│                         ┌────────────────────┐                    │
-│                         │  Gmail SMTP (ext)  │                    │
-│                         │  form notifications │                    │
-│                         └────────────────────┘                    │
-└────────────────────────────────────────────────────────────────────┘
+┌──────────────────────┐       ┌──────────────────────┐
+│ Portal users         │       │ IU administrators    │
+└──────────┬───────────┘       └──────────┬───────────┘
+           │                              │
+           ▼                              ▼
+┌──────────────────────┐       ┌──────────────────────┐
+│ Portal frontend      │       │ Admin frontend       │
+│ Cloudflare Pages     │       │ Cloudflare Pages     │
+└──────────┬───────────┘       └──────────┬───────────┘
+           │ API calls                    │ API calls
+           ▼                              ▼
+┌──────────────────────┐       ┌──────────────────────┐
+│ Portal backend       │       │ Admin backend        │
+│ Render               │       │ Render               │
+└──────────┬───────────┘       └──────┬───────┬───────┘
+           │                          │       │
+           └─────────────┬────────────┘       └──> Portal API
+                         │                            (file URLs)
+                         ▼
+              ┌──────────────────────┐
+              │ Neon PostgreSQL      │
+              │ Neon Object Storage  │
+              └──────────────────────┘
+
+Microsoft Entra ID ── OAuth2/OIDC ──> Portal backend
 ```
 
-> Note: The admin panel (`/admin/*`) is embedded inside the portal frontend. There is no separate admin application — it shares the same backend and database.
+Portal and Admin are separate applications and repositories. Their backends share the Neon database and object-storage bucket; Portal alone owns Flyway migrations. Admin's uploaded-file URLs are served by the Portal API. See [DEPLOYMENT.md](DEPLOYMENT.md) for provider configuration and release steps.
 
----
-
-## 2. Three-Environment Architecture
+## 2. Development and Hosted Deployment
 
 ```
-┌──────────────────────────────────────────────────────────────────────┐
-│  DEVELOPER WORKSTATION  (SPRING_PROFILES_ACTIVE=local)               │
-│                                                                      │
-│  Backend runs on host (hot reload)    PostgreSQL in Docker           │
-│  :8080 portal-backend            →   myiu_local                     │
-│  :5173 portal-frontend (Vite)        (safe to wipe anytime)         │
-└──────────────────────────────────────────────────────────────────────┘
-                          │ manual deploy (no CI pipeline yet — see docs/DEPLOYMENT.md)
-                          ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│  DEV SERVER  (SPRING_PROFILES_ACTIVE=dev)                            │
-│                                                                      │
-│  All services in Docker containers                                   │
-│  portal-backend  → myiu_dev                                          │
-│  portal-frontend, postgres                                           │
-└──────────────────────────────────────────────────────────────────────┘
-                          │ manual deploy (no CI pipeline yet)
-                          ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│  PRODUCTION  (SPRING_PROFILES_ACTIVE=prod)                           │
-│                                                                      │
-│  DB: myiu_prod  |  Swagger: DISABLED  |  Logging: WARN only         │
-│  No secret fallbacks — app refuses to start if env var missing      │
-└──────────────────────────────────────────────────────────────────────┘
+Local development
+  Portal: frontend :5173, backend :8080
+  Admin:  frontend :3000, backend :8081
+  Local database/storage configuration
+           │
+           └── GitHub repositories
+                 ├── Cloudflare Pages: frontend commits build/deploy automatically
+                 └── Render: deploy on production-branch commits
+                       ├── Portal API (Free; may spin down)
+                       └── Admin API  (Free; may spin down)
+                              │
+                              └── Shared Neon PostgreSQL + Object Storage
 ```
+
+The hosted topology is a demo deployment, not a single-host Docker Compose installation. After the Render Blueprints are synced once, a push/merge to each production branch triggers the matching Render API and Cloudflare Pages frontend deployments. GitHub Actions runs independently and does not gate Render's commit trigger. Render Free services can spin down when idle. See [DEPLOYMENT.md](DEPLOYMENT.md) for database migration and release steps.
 
 ### Profile → File mapping
 
@@ -72,7 +59,7 @@
 |---|---|---|---|---|
 | `local` | `application-local.yml` | `myiu_local` | Yes (dev only) | ✓ |
 | `dev` | `application-dev.yml` | `myiu_dev` | No — fail-fast | ✓ |
-| `prod` | `application-prod.yml` | `myiu_prod` | No — fail-fast | ✗ |
+| `prod` | `application-prod.yml` | `DB_URL` from environment (Neon in hosted demo) | No — fail-fast | ✗ |
 | `test` | `application-test.yml` | Testcontainers | Yes (test only) | ✗ |
 
 ---
@@ -106,8 +93,8 @@ HTTP Request
 ④ SecurityConfig.authorizeHttpRequests
      │  /api/auth/**     → permitAll
      │  /oauth2/**       → permitAll
-     │  /ws/**           → permitAll (WebSocket upgrade; JWT validated in STOMP interceptor)
-     │  /actuator/**     → authenticated
+     │  GET /actuator/health → permitAll (Render health check)
+     │  other /actuator/**   → authenticated
      │  everything else  → authenticated
      │
      ▼
@@ -165,23 +152,12 @@ EmailService (@Async("emailExecutor") — 1-2 thread pool)
 
 ---
 
-## 6. WebSocket / Real-time Notifications
+## 6. Notifications
 
 ```
-Frontend (useNotificationSocket hook)
-     │  SockJS → GET /ws (HTTP upgrade to WebSocket)
-     │
-     ▼
-WebSocketAuthInterceptor (ChannelInterceptor)
-     │  STOMP CONNECT frame → extract JWT from "Authorization" header
-     │  Validate JWT → set Principal
-     │
-     ▼
-STOMP Broker (in-memory SimpleBroker)
-     │
-     └─ /topic/notifications/{userId}
-           ← NotificationService.push() sends here
-           → Frontend receives, updates bell badge + notification list
+Admin broadcast → notifications table
+Portal frontend → GET /api/notifications → notifications table
+Active frontend query refreshes every 5 minutes
 ```
 
 ---
@@ -244,7 +220,6 @@ Attendance statuses: `PRESENT` | `ABSENT` | `LATE` | `EXCUSED`
 │                                                                   │
 │  AuthContext → JWT in localStorage                                │
 │  React Query v5 → staleTime 5min, invalidateQueries on mutation  │
-│  useNotificationSocket → WebSocket STOMP (SockJS)                │
 │  geoLocation.ts → opt-in browser GPS after login (fire-and-forget)│
 │  i18next → VI/EN translations + Google Translate widget          │
 │  401 received → clearToken() → /sign-in?reason=session_expired   │
@@ -254,7 +229,6 @@ Attendance statuses: `PRESENT` | `ABSENT` | `LATE` | `EXCUSED`
 │    (no /admin — that's the separate myIU-admin app, :3000)        │
 └─────────────────────────────────┬─────────────────────────────────┘
                                   │ HTTPS + JWT Bearer
-                                  │ WebSocket (SockJS/STOMP)
                                   ▼
 ┌───────────────────────────────────────────────────────────────────┐
 │  Portal Backend  (Spring Boot 3.4.1 · Java 21 · :8080)           │
@@ -263,8 +237,8 @@ Attendance statuses: `PRESENT` | `ABSENT` | `LATE` | `EXCUSED`
 │  Virtual Threads: spring.threads.virtual.enabled=true            │
 │                                                                   │
 │  Controllers (19):                                                │
-│    Auth · User · Course · CourseGroup · Post                     │
-│    Comment · Block · CoursePost · Grade · GroupMember            │
+│    Auth · User · Course · CourseGroup · CoursePost               │
+│    Grade · GroupMember                                           │
 │    AssignmentSubmission · Attendance                             │
 │    Form · Timetable · Notification · Storage · Support · Session │
 │    Admin (stats · users · tickets)                                │
@@ -274,8 +248,6 @@ Attendance statuses: `PRESENT` | `ABSENT` | `LATE` | `EXCUSED`
 │                     geocoding HTTP calls                         │
 │    emailExecutor  — 1-2 threads, async Gmail SMTP sends         │
 │                                                                   │
-│  WebSocket broker — /ws endpoint, /topic/notifications/{id}      │
-│                                                                   │
 │  Metrics: /actuator/prometheus → Prometheus → Grafana            │
 └────────────────┬──────────────────────────────────────────────────┘
                  │ JPA / Flyway
@@ -284,7 +256,7 @@ Attendance statuses: `PRESENT` | `ABSENT` | `LATE` | `EXCUSED`
 │  PostgreSQL 16  (myiu_{local|dev|prod})                           │
 │                                                                   │
 │  Flyway migrations owned by portal backend:                       │
-│  V1: users, posts, courses, forms, notifications, grades          │
+│  V1: initial schema; historical tables retained                  │
 │  V2: admin_users                                                  │
 │  V3: user_provisioning audit tables                               │
 │  V4: support_tickets                                              │
@@ -296,6 +268,7 @@ Attendance statuses: `PRESENT` | `ABSENT` | `LATE` | `EXCUSED`
 │  V10: extended seed data                                           │
 │  V11: cascade deletes and missing submission FK                    │
 │  V12: precise login-session location                              │
+│  R__: local/dev repeatable demo student and activity data          │
 └───────────────────────────────────────────────────────────────────┘
 ```
 
@@ -346,14 +319,10 @@ role               name, code, semester
                              note, marked_by, created_at
                              UNIQUE(course_id, student_id, date)
 
-posts                  form_templates ──── form_submissions
-──────────────         support_tickets     (submitter_email → email notification)
-id (PK)                notifications
-creator_id (FK)        blocks · saves · stored_files
-  │
-  ├── post_media
-  ├── saves
-  └── comments
+form_templates ──── form_submissions
+support_tickets
+notifications
+stored_files
 
 admin_users (separate table — email/password auth, different JWT secret)
 ```
@@ -377,11 +346,6 @@ admin_users (separate table — email/password auth, different JWT secret)
 Each (IP + endpoint) key → Bucket stored in Caffeine cache.
 `bucket.tryConsumeAndReturnRemaining(1)` — Atomic CAS, O(1) time/space, no lock contention.
 
-### Cursor-based pagination (CursorPage<T>)
-
-`SELECT * FROM posts WHERE id < :cursor ORDER BY id LIMIT 20` — O(log N) B-tree seek vs O(N) OFFSET scan.
-`CursorPage.encodeCursor()` → opaque base64 token.
-
 ### Upsert pattern (Submissions + Attendance)
 
 Find by unique constraint → if exists, update; if not, create. Enforced at both app and DB level.
@@ -401,21 +365,23 @@ Blocking on I/O parks the virtual thread, OS thread is reused.
 
 ---
 
-## 13. CI/CD Pipeline
+## 13. CI and Release Flow
 
 ```
-Developer workstation
-    │ git push → PR to develop
-    ▼
-GitHub Actions: ci.yml
-    ├── lint-frontend (tsc --noEmit)
-    ├── test-portal (mvnw test, Testcontainers)
-    └── build-check (docker build — no push)
+myIU repository — GitHub Actions ci.yml
+    ├── Frontend type-check and lint
+    ├── Portal backend tests (Testcontainers PostgreSQL)
+    └── Portal Docker image build check (no push / no deployment)
 
-    │ PR merged → push to develop / git tag v1.x.x
-    ▼
-No auto-deploy yet — build & ship images manually (see docs/DEPLOYMENT.md)
+Production releases
+    ├── Cloudflare Pages: connected frontend branches build on commits
+    └── Render backends: autoDeployTrigger commit
+          └── deploy on each commit to the linked production branch
+
+The Admin repository has its own CI workflow; the repositories do not share a workflow.
 ```
+
+CI validates each repository independently, but Render and Cloudflare deploy on production-branch commits without waiting for CI. Use pull requests and review checks before merging. The initial Render Blueprint synchronization and provider secrets are configured once outside Git; routine code and schema releases use GitHub. See [DEPLOYMENT.md](DEPLOYMENT.md) for the workflow and migration safety rules.
 
 ---
 
@@ -428,11 +394,9 @@ No auto-deploy yet — build & ship images manually (see docs/DEPLOYMENT.md)
 | NF3 | Security | Brute-force login protection | Rate limiting: 5 attempts/min/IP |
 | NF4 | Security | Non-root container processes | Dockerfile: adduser appuser |
 | NF5 | Security | Session tracking + remote logout | login_sessions table + revocation |
-| NF6 | Security | WebSocket authentication | WebSocketAuthInterceptor validates JWT on STOMP CONNECT |
 | NF7 | Security | Role-based access per endpoint | `@PreAuthorize("hasRole('...')")` on controllers |
 | NF8 | Performance | Login < 50ms despite GeoIP | Async GeoIP enrichment on dedicated thread pool |
 | NF9 | Performance | High concurrency with low thread overhead | Java 21 virtual threads |
-| NF10 | Performance | Fast pagination at scale | Cursor-based pagination (O(log N)) |
 | NF11 | Performance | Email sending doesn't block HTTP response | @Async emailExecutor thread pool |
 | NF12 | Reliability | Email degrades gracefully when unconfigured | EmailService checks fromAddress blank → log + return |
 | NF13 | Reliability | One submission per student per assignment | DB unique constraint (course_post_id, student_id) |
@@ -440,7 +404,7 @@ No auto-deploy yet — build & ship images manually (see docs/DEPLOYMENT.md)
 | NF15 | Scalability | Schema changes tracked | Flyway V1–V12 versioned migrations |
 | NF16 | Observability | Metrics, health, alerting | Actuator + Prometheus + Grafana |
 | NF17 | Maintainability | API self-documenting | SpringDoc OpenAPI / Swagger UI |
-| NF18 | UX | Real-time notifications | WebSocket STOMP push to `/topic/notifications/{userId}` |
+| NF18 | UX | Notification refresh | Portal polls active notification queries periodically |
 
 ---
 
@@ -454,12 +418,11 @@ No auto-deploy yet — build & ship images manually (see docs/DEPLOYMENT.md)
 | Precise location | Opt-in browser GPS, reverse-geocoded async | Only way to reach province/district/ward; never forced — denying the permission prompt just keeps city/country |
 | Client IP trust | Only honor `X-Forwarded-For` from a private/loopback peer | Prevents spoofing the rate-limit key and session audit IP by forging headers directly |
 | Email | Async SMTP (Gmail free tier) | No extra cost; degrades gracefully if unconfigured |
-| WebSocket | STOMP over SockJS | Browser-compatible; SockJS fallback for non-WS networks |
+| Notifications | REST polling | Admin broadcasts are read from the shared database |
 | Rate limiting | In-process Caffeine (no Redis) | O(1), sufficient for single-node deployment |
-| Pagination | Cursor-based | OFFSET is O(N) scan — unusable at 100k+ rows |
 | Schema ownership | Portal Flyway only | One source of truth; admin reads, never writes DDL |
 | i18n | i18next + Google Translate widget | i18next for static UI strings; Translate widget for user content |
 | Virtual threads | `spring.threads.virtual.enabled=true` | Free performance improvement for I/O-bound workload |
-| Admin panel | Embedded in portal frontend | Reduces deployment complexity; admin is low-traffic |
+| Admin panel | Separate frontend, backend, and repository | Independent release boundary; shares the database with Portal |
 | Assignment upsert | unique constraint + find-then-save | Prevents duplicate submissions at DB level |
 | Attendance upsert | unique constraint + find-then-save | Idempotent attendance marking; safe to re-submit |
